@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BitLink Billing - Sistem Tagihan Wi-Fi (Cloud Supabase)</title>
+  <title>Billing Bitlink - Sistem Tagihan Wi-Fi (Cloud Supabase)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client v2 -->
@@ -45,14 +45,8 @@
     .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
-    /* Cegah kedipan popup login & pergantian logo sebelum Tailwind CDN selesai */
-    #login-screen.hidden,
-    #login-custom-logo.hidden,
-    #login-default-logo.hidden,
-    #header-custom-logo.hidden,
-    #header-default-logo.hidden,
-    #setting-preview-custom-logo.hidden,
-    #setting-preview-default-logo.hidden {
+    /* Cegah kedipan popup login sebelum Tailwind CDN / DOMContentLoaded selesai */
+    #login-screen.hidden {
       display: none !important;
     }
 
@@ -71,14 +65,6 @@
         0 4px 0 0 #1e3a8a,
         inset 0 2px 3px rgba(255, 255, 255, 0.55);
     }
-    #login-logo-box.has-custom-logo {
-      background: #ffffff !important;
-      border: 1.5px solid #e2e8f0;
-      box-shadow:
-        0 10px 22px -6px rgba(15, 23, 42, 0.25),
-        0 4px 0 0 #cbd5e1;
-      padding: 4px;
-    }
     #login-default-logo {
       width: 38px;
       height: 38px;
@@ -86,31 +72,13 @@
       max-height: 38px;
       filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.35));
     }
-    #login-custom-logo,
-    #header-custom-logo,
-    #setting-preview-custom-logo {
-      width: 100%;
-      height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain !important;
-      object-position: center center !important;
-      display: block;
-    }
-
     #header-logo-box {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
-      min-height: 40px;
-      max-width: 40px;
-      max-height: 40px;
-    }
-    #header-logo-box.has-custom-logo {
-      background: #ffffff !important;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-      padding: 2px;
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      min-height: 38px;
+      max-width: 38px;
+      max-height: 38px;
     }
     #header-default-logo {
       width: 20px;
@@ -118,45 +86,23 @@
       max-width: 20px;
       max-height: 20px;
     }
+    @media (min-width: 640px) {
+      #header-logo-box {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        max-width: 40px;
+        max-height: 40px;
+      }
+    }
   </style>
   <script>
-    window.applyInstantLogoVisual = function applyInstantLogoVisual(scope, logoUrl) {
-      var box = document.getElementById(scope + '-logo-box');
-      var img = document.getElementById(scope + '-custom-logo');
-      var svg = document.getElementById(scope + '-default-logo');
-      if (!img || !svg) return;
-      var cleanUrl = String(logoUrl || '').trim();
-      if (cleanUrl) {
-        if (img.dataset.appliedLogoSrc !== cleanUrl) {
-          img.dataset.appliedLogoSrc = cleanUrl;
-          img.onerror = function () { window.handleLogoLoadError(scope); };
-          img.src = cleanUrl;
-        }
-        img.classList.remove('hidden');
-        svg.classList.add('hidden');
-        if (box) box.classList.add('has-custom-logo');
-      } else {
-        img.dataset.appliedLogoSrc = '';
-        img.onerror = null;
-        img.removeAttribute('src');
-        img.classList.add('hidden');
-        svg.classList.remove('hidden');
-        if (box) box.classList.remove('has-custom-logo');
-      }
-    };
-
     window.handleLogoLoadError = function handleLogoLoadError(scope) {
-      var box = document.getElementById(scope + '-logo-box');
-      var img = document.getElementById(scope + '-custom-logo');
-      var svg = document.getElementById(scope + '-default-logo');
-      if (img) {
-        img.dataset.appliedLogoSrc = '';
-        img.onerror = null;
-        img.removeAttribute('src');
-        img.classList.add('hidden');
-      }
+      const img = document.getElementById(`${scope}-custom-logo`);
+      const svg = document.getElementById(`${scope}-default-logo`);
+      if (img) img.classList.add('hidden');
       if (svg) svg.classList.remove('hidden');
-      if (box) box.classList.remove('has-custom-logo');
     };
   </script>
 </head>
@@ -170,10 +116,10 @@
           <svg id="login-default-logo" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
           </svg>
-          <img id="login-custom-logo" alt="Logo Usaha" class="hidden w-full h-full object-contain" />
+          <img id="login-custom-logo" src="" alt="Logo Usaha" class="hidden w-full h-full object-cover" onerror="handleLogoLoadError('login')" />
         </div>
         <div>
-          <h2 id="login-brand-title" class="text-xl font-bold text-slate-900">BitLink Billing</h2>
+          <h2 id="login-brand-title" class="text-xl font-bold text-slate-900">Billing Bitlink</h2>
           <p class="text-xs text-slate-500 mt-0.5">Masuk menggunakan akun admin untuk mengelola tagihan & kas</p>
         </div>
       </div>
@@ -197,19 +143,35 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('billing_bitlink_auth_v1');
+        var parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || !parsed.isAuthenticated) {
+          var screen = document.getElementById('login-screen');
+          if (screen) screen.classList.remove('hidden');
+        }
+      } catch (e) {
+        var screen = document.getElementById('login-screen');
+        if (screen) screen.classList.remove('hidden');
+      }
+    })();
+  </script>
+
   <!-- Top Navbar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-        <div id="header-logo-box" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0 overflow-hidden">
+        <div id="header-logo-box" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0 overflow-hidden">
           <svg id="header-default-logo" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
           </svg>
-          <img id="header-custom-logo" alt="Logo Usaha" class="hidden w-full h-full object-contain" />
+          <img id="header-custom-logo" src="" alt="Logo Usaha" class="hidden w-full h-full object-cover" onerror="handleLogoLoadError('header')" />
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h1 id="header-brand-name" class="font-bold text-sm sm:text-lg text-slate-900 leading-tight truncate">BitLink Billing</h1>
+            <h1 id="header-brand-name" class="font-bold text-sm sm:text-lg text-slate-900 leading-tight truncate">Billing Bitlink</h1>
             <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-amber-100 text-amber-800 shrink-0">
               <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
               <span id="cloud-status-text">Menghubungkan...</span>
@@ -241,38 +203,25 @@
     </div>
   </header>
 
-  <!-- Inisialisasi langsung sesi login & logo dari cache sebelum layar dirender agar tidak kedip / berubah-ubah saat reload -->
   <script>
     (function () {
       try {
-        var rawAuth = localStorage.getItem('bitlink_billing_auth_v1');
-        var parsedAuth = rawAuth ? JSON.parse(rawAuth) : null;
-        if (!parsedAuth || !parsedAuth.isAuthenticated) {
-          var screen = document.getElementById('login-screen');
-          if (screen) screen.classList.remove('hidden');
-        }
-      } catch (e) {
-        var screen = document.getElementById('login-screen');
-        if (screen) screen.classList.remove('hidden');
-      }
-
-      try {
-        var rawCache = localStorage.getItem('bitlink_billing_supabase_cache_v1');
+        var rawCache = localStorage.getItem('billing_bitlink_supabase_cache_v1');
         var parsedCache = rawCache ? JSON.parse(rawCache) : null;
-        var cachedSettings = parsedCache && parsedCache.settings ? parsedCache.settings : null;
-        if (cachedSettings) {
-          var cachedLogo = String(cachedSettings.logo_url || '').trim();
-          var cachedName = String(cachedSettings.nama_usaha || '').trim();
-          if (cachedName) {
-            var headerTitle = document.getElementById('header-brand-name');
-            var loginTitle = document.getElementById('login-brand-title');
-            if (headerTitle) headerTitle.textContent = cachedName;
-            if (loginTitle) loginTitle.textContent = cachedName;
-          }
-          if (cachedLogo) {
-            window.applyInstantLogoVisual('header', cachedLogo);
-            window.applyInstantLogoVisual('login', cachedLogo);
-          }
+        var cachedLogo = parsedCache && parsedCache.settings && parsedCache.settings.logo_url
+          ? String(parsedCache.settings.logo_url).trim()
+          : '';
+        if (cachedLogo) {
+          ['header', 'login'].forEach(function (scope) {
+            var img = document.getElementById(scope + '-custom-logo');
+            var svg = document.getElementById(scope + '-default-logo');
+            if (img && svg) {
+              img.src = cachedLogo;
+              img.dataset.appliedLogo = cachedLogo;
+              img.classList.remove('hidden');
+              svg.classList.add('hidden');
+            }
+          });
         }
       } catch (e) {}
     })();
@@ -349,7 +298,7 @@
       <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
         <div class="relative flex-1 w-full md:max-w-md">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="search-input" oninput="renderCustomers()" placeholder="Cari nama, ID (BL-001), atau nomor WA..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+          <input type="text" id="search-input" oninput="renderCustomers()" placeholder="Cari nama, ID (WF-001), atau nomor WA..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -459,22 +408,14 @@
             <input type="url" id="setting-brand-logo" placeholder="https://contoh.com/logo-bitlink.png" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Atau Unggah File Logo (JPG / PNG / WebP — Otomatis Pas & Tidak Terpotong)</label>
-            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <div id="setting-preview-logo-box" class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shrink-0 overflow-hidden">
-                <svg id="setting-preview-default-logo" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-                </svg>
-                <img id="setting-preview-custom-logo" alt="Preview Logo" class="hidden w-full h-full object-contain" />
-              </div>
-              <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                <input type="file" id="setting-brand-logo-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleBrandLogoFileChange(event)" class="max-w-full text-xs text-slate-700 file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
-                <button type="button" onclick="clearBrandLogo()" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">
-                  Hapus Logo
-                </button>
-              </div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Atau Unggah File Logo (JPG / PNG / WebP)</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="setting-brand-logo-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleBrandLogoFileChange(event)" class="max-w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
+              <button type="button" onclick="clearBrandLogo()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer">
+                Hapus Logo
+              </button>
             </div>
-            <p id="setting-brand-logo-status" class="text-[11px] text-slate-500 mt-1">Logo tersinkron otomatis ke cloud agar tetap sama saat di-reload.</p>
+            <p id="setting-brand-logo-status" class="text-[11px] text-slate-500 mt-1">Logo tersinkron ke cloud agar sama di HP maupun laptop.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
             <div>
@@ -785,7 +726,7 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div id="receipt-print-area" class="border border-dashed border-slate-300 rounded-xl p-5 bg-slate-50/50 space-y-3 text-sm">
         <div class="text-center border-b border-dashed border-slate-300 pb-3">
-          <h4 id="rcp-brand" class="font-bold text-base text-slate-900 uppercase tracking-wide">BITLINK WI-FI</h4>
+          <h4 id="rcp-brand" class="font-bold text-base text-slate-900 uppercase tracking-wide">BILLING BITLINK</h4>
           <p id="rcp-address" class="text-xs text-slate-500">Bukti Pembayaran Tagihan Internet</p>
         </div>
         <div class="space-y-1.5 text-xs">
@@ -901,12 +842,12 @@
     // ==========================================
     const SUPABASE_URL = 'https://hvqtzcikaiorkuipwhke.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_oJ-neKKtTtC4NkiTIQPg6g_6UybtyP3';
-    const CACHE_STORAGE_KEY = 'bitlink_billing_supabase_cache_v1';
+    const CACHE_STORAGE_KEY = 'billing_bitlink_supabase_cache_v1';
 
     const DEFAULT_WA_TEMPLATE =
 `Halo Bapak/Ibu *{nama}* ({id}),
 
-Berikut rincian tagihan internet *BitLink* bulan ini:
+Berikut rincian tagihan internet *Billing Bitlink* bulan ini:
 - Paket: {paket}
 - Total Tagihan: *{tagihan}*
 - Jatuh Tempo: Tanggal {jatuh_tempo}
@@ -929,9 +870,8 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       cashflow: [],
       settings: {
         id: 1,
-        nama_usaha: 'BitLink Wi-Fi',
+        nama_usaha: 'Billing Bitlink',
         logo_url: '',
-        logo_updated_at: 0,
         alamat_usaha: 'Transfer BCA / Mandiri / DANA - Hubungi Admin',
         template_wa: DEFAULT_WA_TEMPLATE
       }
@@ -941,10 +881,10 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     let currentReceiptData = null;
     let yesNoResolver = null;
     let cashBalanceOffset = 0;
-    const INSTALLMENT_STORAGE_KEY = 'bitlink_billing_installments_v1';
-    const AUTH_STORAGE_KEY = 'bitlink_billing_auth_v1';
-    const ARCHIVES_STORAGE_KEY = 'bitlink_billing_monthly_archives_v1';
-    const DELETED_ARCHIVES_STORAGE_KEY = 'bitlink_billing_deleted_archives_v1';
+    const INSTALLMENT_STORAGE_KEY = 'billing_bitlink_installments_v1';
+    const AUTH_STORAGE_KEY = 'billing_bitlink_auth_v1';
+    const ARCHIVES_STORAGE_KEY = 'billing_bitlink_monthly_archives_v1';
+    const DELETED_ARCHIVES_STORAGE_KEY = 'billing_bitlink_deleted_archives_v1';
     const ARCHIVE_CLOUD_MARKER_PREFIX = '__ARSIP_BULANAN__:';
     const DELETED_ARCHIVE_MARKER_PREFIX = '__HAPUS_ARSIP_BULANAN__:';
     const ARCHIVE_BUNDLE_MARKER_PREFIX = '__ARSIP_BUNDLE_V1__:';
@@ -971,26 +911,59 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
     adminAuth.pinHash = simpleHash('123456');
 
+    function normalizeBrandName(name) {
+      const trimmed = String(name || '').trim();
+      if (!trimmed) return 'Billing Bitlink';
+      if (/^(billing wafa|wafa billing|wafa wi-?fi)$/i.test(trimmed)) {
+        return 'Billing Bitlink';
+      }
+      return trimmed;
+    }
+
+    let logoExplicitlyCleared = false;
+
     function applyBrandLogoUI() {
-      const brandName = appState.settings.nama_usaha || 'BitLink Billing';
+      const brandName = appState.settings.nama_usaha || 'Billing Bitlink';
       const logoUrl = String(appState.settings.logo_url || '').trim();
       const loginTitle = document.getElementById('login-brand-title');
       if (loginTitle) loginTitle.textContent = brandName;
 
-      ['header', 'login', 'setting-preview'].forEach((scope) => {
-        if (typeof window.applyInstantLogoVisual === 'function') {
-          window.applyInstantLogoVisual(scope, logoUrl);
+      const targets = [
+        { imgId: 'header-custom-logo', svgId: 'header-default-logo' },
+        { imgId: 'login-custom-logo', svgId: 'login-default-logo' }
+      ];
+
+      targets.forEach(({ imgId, svgId }) => {
+        const img = document.getElementById(imgId);
+        const svg = document.getElementById(svgId);
+        if (!img || !svg) return;
+        if (logoUrl) {
+          if (img.dataset.appliedLogo !== logoUrl) {
+            img.src = logoUrl;
+            img.dataset.appliedLogo = logoUrl;
+          }
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+        } else {
+          if (img.dataset.appliedLogo) {
+            img.removeAttribute('src');
+            img.dataset.appliedLogo = '';
+          }
+          img.classList.add('hidden');
+          svg.classList.remove('hidden');
         }
       });
+    }
 
-      const previewBox = document.getElementById('setting-preview-logo-box');
-      if (previewBox) {
-        if (logoUrl) {
-          previewBox.className = 'w-14 h-14 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs';
-        } else {
-          previewBox.className = 'w-14 h-14 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shrink-0 overflow-hidden';
-        }
+    function handleLogoLoadError(scope) {
+      const img = document.getElementById(`${scope}-custom-logo`);
+      const svg = document.getElementById(`${scope}-default-logo`);
+      if (img) {
+        img.dataset.appliedLogo = '';
+        img.removeAttribute('src');
+        img.classList.add('hidden');
       }
+      if (svg) svg.classList.remove('hidden');
     }
 
     function updateLoginGateUI() {
@@ -1141,12 +1114,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           cashBalanceOffset = parsed.cashBalanceOffset;
         }
         if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+          const cachedTpl = parsed.settings.template_wa || DEFAULT_WA_TEMPLATE;
           appState.settings = {
             ...appState.settings,
             ...parsed.settings,
+            nama_usaha: normalizeBrandName(parsed.settings.nama_usaha),
             logo_url: parsed.settings.logo_url || '',
-            logo_updated_at: Number(parsed.settings.logo_updated_at || 0),
-            template_wa: parsed.settings.template_wa || DEFAULT_WA_TEMPLATE
+            template_wa: String(cachedTpl).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*')
           };
         }
       } catch (err) {
@@ -1189,7 +1163,6 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       });
       const cleanDeleted = Array.from(new Set((deletedIds || []).map(String)));
       const cleanLogo = String(logoUrl || '').trim();
-      const logoUpdatedAt = Number(extraSync && extraSync.logoUpdatedAt !== undefined ? extraSync.logoUpdatedAt : (appState.settings.logo_updated_at || 0));
       const cleanInstallments = extraSync && typeof extraSync.installmentsMap === 'object' ? extraSync.installmentsMap : installmentsMap;
       const cleanOffset = extraSync && typeof extraSync.cashBalanceOffset === 'number' ? extraSync.cashBalanceOffset : Number(cashBalanceOffset || 0);
       const cleanWaTemplate = extraSync && typeof extraSync.waTemplate === 'string'
@@ -1201,7 +1174,6 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         archives: cleanArchives,
         deletedIds: cleanDeleted,
         logoUrl: cleanLogo,
-        logoUpdatedAt: logoUpdatedAt,
         installmentsMap: cleanInstallments,
         cashBalanceOffset: cleanOffset,
         waTemplate: cleanWaTemplate,
@@ -1211,14 +1183,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     }
 
     function decodeArchiveBundleText(val) {
-      if (!isArchiveBundleText(val)) return { archives: [], deletedIds: [], logoUrl: '', logoUpdatedAt: 0, installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+      if (!isArchiveBundleText(val)) return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
       try {
         const parsed = JSON.parse(val.slice(ARCHIVE_BUNDLE_MARKER_PREFIX.length));
         return {
           archives: Array.isArray(parsed && parsed.archives) ? parsed.archives : [],
           deletedIds: Array.isArray(parsed && parsed.deletedIds) ? parsed.deletedIds.map(String) : [],
           logoUrl: parsed && typeof parsed.logoUrl === 'string' ? parsed.logoUrl.trim() : '',
-          logoUpdatedAt: parsed && parsed.logoUpdatedAt ? Number(parsed.logoUpdatedAt) : 0,
           installmentsMap: parsed && parsed.installmentsMap && typeof parsed.installmentsMap === 'object' ? parsed.installmentsMap : null,
           cashBalanceOffset: parsed && typeof parsed.cashBalanceOffset === 'number' ? parsed.cashBalanceOffset : null,
           waTemplate: parsed && typeof parsed.waTemplate === 'string' ? parsed.waTemplate : '',
@@ -1226,7 +1197,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         };
       } catch (err) {
         console.warn('Gagal mengurai bundle arsip pengaturan:', err);
-        return { archives: [], deletedIds: [], logoUrl: '', logoUpdatedAt: 0, installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+        return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
       }
     }
 
@@ -1289,8 +1260,11 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       });
     }
 
-    async function syncSharedBundleToCloud(overrideLogoUrl = null, overrideWaTemplate = null) {
-      if (!supabaseClient) return false;
+    async function syncSharedBundleToCloud(overrideLogoUrl = null, overrideWaTemplate = null, throwOnError = false) {
+      if (!supabaseClient) {
+        if (throwOnError) throw new Error('Klien Supabase belum terhubung');
+        return false;
+      }
       try {
         const current = appState.settings || {};
         const effectiveLogo = overrideLogoUrl !== null ? String(overrideLogoUrl || '').trim() : String(current.logo_url || '').trim();
@@ -1299,7 +1273,6 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           : (isArchiveBundleText(current.template_wa) ? DEFAULT_WA_TEMPLATE : (current.template_wa || DEFAULT_WA_TEMPLATE));
 
         const bundleText = encodeArchiveBundleText(monthlyArchives, deletedArchiveIds, effectiveLogo, {
-          logoUpdatedAt: Number(current.logo_updated_at || 0),
           installmentsMap,
           cashBalanceOffset,
           waTemplate: effectiveWa,
@@ -1307,7 +1280,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         });
         const payload = {
           id: 1,
-          nama_usaha: current.nama_usaha || 'BitLink Wi-Fi',
+          nama_usaha: current.nama_usaha || 'Billing Bitlink',
           alamat_usaha: current.alamat_usaha || 'Transfer BCA / Mandiri / DANA - Hubungi Admin',
           template_wa: bundleText
         };
@@ -1319,6 +1292,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         return true;
       } catch (err) {
         console.warn('Sinkron bundle pengaturan ke cloud gagal:', err);
+        if (throwOnError) throw err;
         return false;
       }
     }
@@ -1473,7 +1447,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           .map(parseArchiveRowFromCloud)
           .filter(Boolean);
 
-        let bundleData = { archives: [], deletedIds: [], logoUrl: '', logoUpdatedAt: 0, installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+        let bundleData = { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
         const rawTpl = setRes.data && typeof setRes.data.template_wa === 'string' ? setRes.data.template_wa : '';
         if (isArchiveBundleText(rawTpl)) {
           bundleData = decodeArchiveBundleText(rawTpl);
@@ -1504,61 +1478,34 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
         appState.customers = custRes.data || [];
         appState.cashflow = allCashRows.filter(row => !isArchiveRecordRow(row) && !isDeletedArchiveTombstoneRow(row));
-
-        let shouldPushLocalLogoToCloud = false;
         if (setRes.data) {
           const resolvedTemplateWa = bundleData.waTemplate
             ? bundleData.waTemplate
             : (isArchiveBundleText(setRes.data.template_wa)
                 ? (appState.settings.template_wa || DEFAULT_WA_TEMPLATE)
                 : (setRes.data.template_wa || DEFAULT_WA_TEMPLATE));
-
-          const localLogoUrl = String(appState.settings.logo_url || '').trim();
-          const localLogoUpdatedAt = Number(appState.settings.logo_updated_at || 0);
           const cloudLogoUrl = isArchiveBundleText(rawTpl)
-            ? String(bundleData.logoUrl || '').trim()
-            : String(setRes.data.logo_url || '').trim();
-          const cloudLogoUpdatedAt = Number(bundleData.logoUpdatedAt || 0);
-
-          let resolvedLogoUrl = localLogoUrl;
-          let resolvedLogoUpdatedAt = localLogoUpdatedAt;
-
-          if (localLogoUpdatedAt > cloudLogoUpdatedAt) {
-            // Perubahan logo di perangkat ini lebih baru daripada di cloud -> pertahankan & kirim ke cloud
-            resolvedLogoUrl = localLogoUrl;
-            resolvedLogoUpdatedAt = localLogoUpdatedAt;
-            shouldPushLocalLogoToCloud = true;
-          } else if (cloudLogoUrl) {
-            resolvedLogoUrl = cloudLogoUrl;
-            resolvedLogoUpdatedAt = Math.max(localLogoUpdatedAt, cloudLogoUpdatedAt);
-          } else if (cloudLogoUpdatedAt > localLogoUpdatedAt) {
-            // Logo memang baru saja dihapus di cloud
-            resolvedLogoUrl = '';
-            resolvedLogoUpdatedAt = cloudLogoUpdatedAt;
-          } else {
-            // Pertahankan logo lokal yang sudah ada agar tidak tiba-tiba berubah saat reload
-            resolvedLogoUrl = localLogoUrl;
-            if (localLogoUrl && !cloudLogoUrl) {
-              shouldPushLocalLogoToCloud = true;
-            }
-          }
-
+            ? (bundleData.logoUrl || '')
+            : (setRes.data.logo_url || '');
+          const localLogoUrl = String(appState.settings.logo_url || '').trim();
+          const resolvedLogoUrl = logoExplicitlyCleared
+            ? ''
+            : (cloudLogoUrl || localLogoUrl);
           appState.settings = {
             ...appState.settings,
             ...setRes.data,
+            nama_usaha: normalizeBrandName(setRes.data.nama_usaha),
             logo_url: resolvedLogoUrl,
-            logo_updated_at: resolvedLogoUpdatedAt,
-            template_wa: resolvedTemplateWa
+            template_wa: String(resolvedTemplateWa).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*')
           };
+          if (!cloudLogoUrl && localLogoUrl && !logoExplicitlyCleared) {
+            syncSharedBundleToCloud(localLogoUrl, resolvedTemplateWa, false);
+          }
+          logoExplicitlyCleared = false;
         }
 
         persistLocalState();
         refreshAllUI();
-
-        if (shouldPushLocalLogoToCloud) {
-          await syncSharedBundleToCloud(appState.settings.logo_url, appState.settings.template_wa);
-        }
-
         setCloudStatus('online', 'Cloud Aktif');
         if (showNotification) showToast('Data, logo & arsip tersinkron dengan Supabase');
       } catch (err) {
@@ -1628,7 +1575,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         .reduce((sum, item) => sum + Number(item.nominal || 0), 0);
       const netBalance = (paidAmount - totalExpense) + Number(cashBalanceOffset || 0);
 
-      document.getElementById('header-brand-name').textContent = appState.settings.nama_usaha || 'BitLink Billing';
+      document.getElementById('header-brand-name').textContent = appState.settings.nama_usaha || 'Billing Bitlink';
       document.getElementById('stat-total-customers').textContent = String(totalCount);
       document.getElementById('stat-estimated-revenue').textContent = `Estimasi: ${formatRupiah(estRevenue)}`;
 
@@ -1816,7 +1763,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         const match = String(c.id || '').match(/\d+/);
         return match ? Math.max(maxVal, parseInt(match[0], 10)) : maxVal;
       }, 0);
-      return 'BL-' + String(maxNum + 1).padStart(3, '0');
+      return 'WF-' + String(maxNum + 1).padStart(3, '0');
     }
 
     function openCustomerModal(customerId = null) {
@@ -2174,7 +2121,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const monthLabel = document.getElementById('current-month-label')?.textContent || 'Bulan Ini';
       const refCode = `INV-${String(c.id).replace(/[^A-Z0-9]/gi, '')}-${getTodayISO().replace(/-/g, '')}`;
 
-      document.getElementById('rcp-brand').textContent = appState.settings.nama_usaha || 'BITLINK WI-FI';
+      document.getElementById('rcp-brand').textContent = appState.settings.nama_usaha || 'BILLING BITLINK';
       document.getElementById('rcp-address').textContent = appState.settings.alamat_usaha || 'Bukti Pembayaran Tagihan Internet';
       document.getElementById('rcp-ref').textContent = refCode;
       document.getElementById('rcp-date').textContent = formatDateID(c.terakhir_bayar || getTodayISO());
@@ -2186,7 +2133,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
       currentReceiptData = {
         refCode,
-        brand: appState.settings.nama_usaha || 'BITLINK WI-FI',
+        brand: appState.settings.nama_usaha || 'BILLING BITLINK',
         id: c.id,
         name: c.nama,
         pkg: c.paket || '-',
@@ -2216,7 +2163,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     function buildReceiptPlainText() {
       const r = currentReceiptData || {};
       return [
-        `*${r.brand || 'BITLINK WI-FI'}*`,
+        `*${r.brand || 'BILLING BITLINK'}*`,
         `Bukti Pembayaran Tagihan Internet`,
         `No. Ref: ${r.refCode || '-'}`,
         `ID Pelanggan: ${r.id || '-'}`,
@@ -2704,7 +2651,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `arsip-bitlink-${arch.periodKey || arch.id}.json`;
+      a.download = `arsip-billing-bitlink-${arch.periodKey || arch.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast(`Backup arsip ${arch.periodLabel || arch.periodKey} diunduh!`);
@@ -2751,7 +2698,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       }
       const sampleRows = [
         {
-          'ID Pelanggan': 'BL-005',
+          'ID Pelanggan': 'WF-005',
           'Nama': 'Budi Santoso',
           'No WA': '081234567890',
           'Alamat': 'Blok A1 No. 8',
@@ -2772,7 +2719,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const worksheet = XLSX.utils.json_to_sheet(sampleRows);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Pelanggan');
-      XLSX.writeFile(workbook, 'template-pelanggan-bitlink.xlsx');
+      XLSX.writeFile(workbook, 'template-pelanggan-billing-bitlink.xlsx');
       showToast('Template Excel (.xlsx) berhasil diunduh!');
     }
 
@@ -2837,7 +2784,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         let tagihan = 150000;
         let jatuhTempo = 10;
 
-        if (cols[0] && /^BL-\d+$/i.test(cols[0])) {
+        if (cols[0] && /^(WF|BL)-\d+$/i.test(cols[0])) {
           id = cols[0].toUpperCase();
           nama = cols[1] || '';
           wa = cols[2] || '';
@@ -2859,7 +2806,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         if (!id || usedIds.has(id)) {
           do {
             nextSeq += 1;
-            id = 'BL-' + String(nextSeq).padStart(3, '0');
+            id = 'WF-' + String(nextSeq).padStart(3, '0');
           } while (usedIds.has(id));
         }
         usedIds.add(id);
@@ -2929,8 +2876,8 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const statusEl = document.getElementById('setting-brand-logo-status');
       if (statusEl) {
         statusEl.textContent = rawLogo
-          ? 'Logo aktif tersimpan & tetap sama saat di-reload maupun dibuka di perangkat lain.'
-          : 'Logo tersinkron otomatis ke cloud agar tetap sama saat di-reload.';
+          ? 'Logo aktif tersimpan & disinkronkan ke cloud.'
+          : 'Logo tersinkron ke cloud agar sama di HP maupun laptop.';
       }
       if (adminUserEl && activeEl !== adminUserEl) {
         adminUserEl.value = adminAuth.username || 'admin';
@@ -2944,39 +2891,22 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       }
     }
 
-    function compressLogoFileToDataUrl(file, maxSize = 240, quality = 0.85) {
+    function compressLogoFileToDataUrl(file, maxSize = 140, quality = 0.65) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const origW = img.naturalWidth || img.width || maxSize;
-            const origH = img.naturalHeight || img.height || maxSize;
-            const scale = Math.min(1, maxSize / Math.max(origW, origH));
-            const targetW = Math.max(1, Math.round(origW * scale));
-            const targetH = Math.max(1, Math.round(origH * scale));
-
+            const scale = Math.min(1, maxSize / Math.max(img.width || maxSize, img.height || maxSize));
             const canvas = document.createElement('canvas');
-            canvas.width = targetW;
-            canvas.height = targetH;
+            canvas.width = Math.max(1, Math.round((img.width || maxSize) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxSize) * scale));
             const ctx = canvas.getContext('2d');
             if (!ctx) {
               reject(new Error('Canvas tidak tersedia'));
               return;
             }
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.clearRect(0, 0, targetW, targetH);
-            ctx.drawImage(img, 0, 0, targetW, targetH);
-
-            const isTransparentCapable = /png|webp|svg/i.test(file.type || file.name || '');
-            if (isTransparentCapable) {
-              const pngUrl = canvas.toDataURL('image/png');
-              if (pngUrl.length <= 160000) {
-                resolve(pngUrl);
-                return;
-              }
-            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = () => reject(new Error('Format gambar tidak valid'));
@@ -2993,29 +2923,19 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       try {
         const dataUrl = await compressLogoFileToDataUrl(file);
         appState.settings.logo_url = dataUrl;
-        appState.settings.logo_updated_at = Date.now();
         document.getElementById('setting-brand-logo').value = '';
         const statusEl = document.getElementById('setting-brand-logo-status');
-        if (statusEl) statusEl.textContent = `Menyimpan logo "${file.name}" ke lokal & cloud...`;
-
-        persistLocalState();
+        if (statusEl) statusEl.textContent = `File "${file.name}" siap disimpan. Klik "Simpan Pengaturan ke Supabase".`;
         applyBrandLogoUI();
-
-        const synced = await syncSharedBundleToCloud(dataUrl, null);
-        if (statusEl) {
-          statusEl.textContent = synced
-            ? `Logo "${file.name}" tersimpan permanen & tersinkron ke cloud!`
-            : `Logo "${file.name}" tersimpan di perangkat ini. Klik "Simpan Pengaturan ke Supabase" untuk sinkron cloud.`;
-        }
-        showToast(`Logo "${file.name}" berhasil dipasang & disimpan!`);
+        showToast(`Logo "${file.name}" berhasil dimuat.`);
       } catch (err) {
         showToast('Gagal memuat file logo: ' + err.message, true);
       }
     }
 
     async function clearBrandLogo() {
+      logoExplicitlyCleared = true;
       appState.settings.logo_url = '';
-      appState.settings.logo_updated_at = Date.now();
       const fileInput = document.getElementById('setting-brand-logo-file');
       const urlInput = document.getElementById('setting-brand-logo');
       const statusEl = document.getElementById('setting-brand-logo-status');
@@ -3024,7 +2944,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       if (statusEl) statusEl.textContent = 'Logo dikembalikan ke ikon Wi-Fi bawaan.';
       persistLocalState();
       applyBrandLogoUI();
-      await syncSharedBundleToCloud('', null);
+      await syncSharedBundleToCloud('', null, false);
       await syncAllFromSupabase(false);
       showToast('Logo kustom dihapus & tersinkron ke semua perangkat.');
     }
@@ -3041,19 +2961,19 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         adminAuth.pinHash = simpleHash(newAdminPass.trim());
       }
 
-      const brandNameVal = document.getElementById('setting-brand-name').value.trim() || 'BitLink Wi-Fi';
+      const brandNameVal = document.getElementById('setting-brand-name').value.trim() || 'Billing Bitlink';
       const urlLogoVal = document.getElementById('setting-brand-logo').value.trim();
       const existingLogo = String(appState.settings.logo_url || '').trim();
       const brandLogoVal = urlLogoVal || (existingLogo.startsWith('data:image/') ? existingLogo : '');
       const brandAddrVal = document.getElementById('setting-brand-address').value.trim();
       const waTplVal = document.getElementById('setting-wa-template').value;
 
+      logoExplicitlyCleared = !brandLogoVal;
       appState.settings = {
         ...appState.settings,
         id: 1,
         nama_usaha: brandNameVal,
         logo_url: brandLogoVal,
-        logo_updated_at: Date.now(),
         alamat_usaha: brandAddrVal,
         template_wa: waTplVal
       };
@@ -3061,12 +2981,12 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       applyBrandLogoUI();
 
       try {
-        await syncSharedBundleToCloud(brandLogoVal, waTplVal);
+        await syncSharedBundleToCloud(brandLogoVal, waTplVal, true);
         document.getElementById('setting-admin-pass').value = '';
         await syncAllFromSupabase(false);
         showToast('Pengaturan, logo & keamanan login disimpan & disamakan ke semua perangkat!');
       } catch (err) {
-        showToast('Pengaturan login/logo disimpan lokal. Catatan Cloud: ' + err.message, true);
+        showToast('Gagal menyimpan ke Cloud Supabase: ' + err.message, true);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Simpan Pengaturan ke Supabase';
@@ -3080,10 +3000,10 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       }
 
       const samples = [
-        { id: 'BL-001', nama: 'Ahmad Fauzi', wa: '081234567801', alamat: 'Jl. Merpati No. 4', paket: 'Home 20 Mbps', tagihan: 200000, jatuh_tempo: 5, status: 'lunas', terakhir_bayar: getTodayISO() },
-        { id: 'BL-002', nama: 'Siti Aminah', wa: '081234567802', alamat: 'Blok B2 No. 10', paket: 'Home 10 Mbps', tagihan: 150000, jatuh_tempo: 10, status: 'belum', terakhir_bayar: null },
-        { id: 'BL-003', nama: 'Rudi Hartono', wa: '081234567803', alamat: 'Perum Indah C-7', paket: 'Home 30 Mbps', tagihan: 250000, jatuh_tempo: 15, status: 'belum', terakhir_bayar: null },
-        { id: 'BL-004', nama: 'Warung Kopi Kita', wa: '081234567804', alamat: 'Jl. Raya Pasar No. 1', paket: 'Fast 50 Mbps', tagihan: 350000, jatuh_tempo: 20, status: 'belum', terakhir_bayar: null }
+        { id: 'WF-001', nama: 'Ahmad Fauzi', wa: '081234567801', alamat: 'Jl. Merpati No. 4', paket: 'Home 20 Mbps', tagihan: 200000, jatuh_tempo: 5, status: 'lunas', terakhir_bayar: getTodayISO() },
+        { id: 'WF-002', nama: 'Siti Aminah', wa: '081234567802', alamat: 'Blok B2 No. 10', paket: 'Home 10 Mbps', tagihan: 150000, jatuh_tempo: 10, status: 'belum', terakhir_bayar: null },
+        { id: 'WF-003', nama: 'Rudi Hartono', wa: '081234567803', alamat: 'Perum Indah C-7', paket: 'Home 30 Mbps', tagihan: 250000, jatuh_tempo: 15, status: 'belum', terakhir_bayar: null },
+        { id: 'WF-004', nama: 'Warung Kopi Kita', wa: '081234567804', alamat: 'Jl. Raya Pasar No. 1', paket: 'Fast 50 Mbps', tagihan: 350000, jatuh_tempo: 20, status: 'belum', terakhir_bayar: null }
       ];
 
       try {
@@ -3105,7 +3025,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-bitlink-supabase-${getTodayISO()}.json`;
+      a.download = `backup-billing-bitlink-supabase-${getTodayISO()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('File backup JSON berhasil diunduh!');
