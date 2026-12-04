@@ -146,9 +146,9 @@
   <script>
     (function () {
       try {
-        var raw = localStorage.getItem('billing_bitlink_auth_v1');
-        var parsed = raw ? JSON.parse(raw) : null;
-        if (!parsed || !parsed.isAuthenticated) {
+        var sessRaw = sessionStorage.getItem('billing_bitlink_session_auth_v1');
+        var parsedSess = sessRaw ? JSON.parse(sessRaw) : null;
+        if (!parsedSess || !parsedSess.isAuthenticated) {
           var screen = document.getElementById('login-screen');
           if (screen) screen.classList.remove('hidden');
         }
@@ -452,7 +452,7 @@
                   </span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5">
-                  Jika ON, tagihan WA terkirim otomatis via Fonnte pada tanggal & jam jatuh tempo pelanggan
+                  Jika ON, tagihan WA terkirim otomatis via Fonnte pada tanggal & jam jatuh tempo pelanggan (disertai catatan miring pesan otomatis)
                 </p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer shrink-0" title="Aktifkan / Matikan WA Otomatis">
@@ -949,6 +949,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     let cashBalanceOffset = 0;
     const INSTALLMENT_STORAGE_KEY = 'billing_bitlink_installments_v1';
     const AUTH_STORAGE_KEY = 'billing_bitlink_auth_v1';
+    const AUTH_SESSION_KEY = 'billing_bitlink_session_auth_v1';
     const ARCHIVES_STORAGE_KEY = 'billing_bitlink_monthly_archives_v1';
     const DELETED_ARCHIVES_STORAGE_KEY = 'billing_bitlink_deleted_archives_v1';
     const ARCHIVE_CLOUD_MARKER_PREFIX = '__ARSIP_BULANAN__:';
@@ -1053,6 +1054,14 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
       if (userVal === adminAuth.username && simpleHash(passVal) === adminAuth.pinHash) {
         adminAuth.isAuthenticated = true;
+        try {
+          sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+            isAuthenticated: true,
+            username: adminAuth.username
+          }));
+        } catch (err) {
+          console.warn('Gagal menyimpan sesi tab:', err);
+        }
         persistLocalState();
         updateLoginGateUI();
         document.getElementById('login-password').value = '';
@@ -1064,6 +1073,11 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
     function logoutAdmin() {
       adminAuth.isAuthenticated = false;
+      try {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (err) {
+        console.warn('Gagal menghapus sesi tab:', err);
+      }
       persistLocalState();
       updateLoginGateUI();
       showToast('Anda telah keluar dari sesi admin.');
@@ -1183,9 +1197,20 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           if (parsedAuth && typeof parsedAuth === 'object') {
             adminAuth.username = parsedAuth.username || 'admin';
             adminAuth.pinHash = parsedAuth.pinHash || simpleHash('123456');
-            adminAuth.isAuthenticated = Boolean(parsedAuth.isAuthenticated);
           }
         }
+        let tabAuthenticated = false;
+        try {
+          const sessRaw = sessionStorage.getItem(AUTH_SESSION_KEY);
+          if (sessRaw) {
+            const parsedSess = JSON.parse(sessRaw);
+            tabAuthenticated = Boolean(parsedSess && parsedSess.isAuthenticated);
+          }
+        } catch (sessErr) {
+          tabAuthenticated = false;
+        }
+        adminAuth.isAuthenticated = tabAuthenticated;
+        updateLoginGateUI();
         const instRaw = localStorage.getItem(INSTALLMENT_STORAGE_KEY);
         if (instRaw) {
           const parsedInst = JSON.parse(instRaw);
@@ -1242,7 +1267,20 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
     function persistLocalState() {
       try {
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(adminAuth));
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+          username: adminAuth.username,
+          pinHash: adminAuth.pinHash
+        }));
+        try {
+          if (adminAuth.isAuthenticated) {
+            sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({
+              isAuthenticated: true,
+              username: adminAuth.username
+            }));
+          } else {
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+          }
+        } catch (sessErr) {}
         localStorage.setItem(INSTALLMENT_STORAGE_KEY, JSON.stringify(installmentsMap));
         localStorage.setItem(DELETED_ARCHIVES_STORAGE_KEY, JSON.stringify(Array.from(new Set(deletedArchiveIds.map(String)))));
         localStorage.setItem(ARCHIVES_STORAGE_KEY, JSON.stringify(monthlyArchives));
@@ -2235,19 +2273,24 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       return digits;
     }
 
-    function buildCustomerBillingMessage(customer) {
+    function buildCustomerBillingMessage(customer, isAuto = false) {
       const rawTpl = String(appState.settings.template_wa || '');
       const tpl = isArchiveBundleText(rawTpl) || !rawTpl ? DEFAULT_WA_TEMPLATE : rawTpl;
       const billToDisplay = customer.status === 'lunas'
         ? Number(customer.tagihan || 0)
         : (getCustomerRemainingBill(customer) || Number(customer.tagihan || 0));
 
-      return tpl
+      let message = tpl
         .replace(/\{nama\}/g, customer.nama || '')
         .replace(/\{id\}/g, customer.id || '')
         .replace(/\{paket\}/g, customer.paket || '')
         .replace(/\{tagihan\}/g, formatRupiah(billToDisplay))
         .replace(/\{jatuh_tempo\}/g, String(customer.jatuh_tempo || 10));
+
+      if (isAuto && !/pesan ini dikirim secara otomatis/i.test(message)) {
+        message = message.trimEnd() + '\n\n_Pesan ini dikirim secara otomatis oleh sistem._';
+      }
+      return message;
     }
 
     function sendWhatsAppReminder(customerId) {
@@ -2391,7 +2434,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         for (const customer of targets) {
           const phone = normalizeWhatsAppNumber(customer.wa);
           if (!phone) continue;
-          const message = buildCustomerBillingMessage(customer);
+          const message = buildCustomerBillingMessage(customer, true);
           try {
             await sendViaFonnteAPI(token, phone, message);
             sentTodaySet.add(String(customer.id));
