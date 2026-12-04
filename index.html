@@ -438,6 +438,68 @@
               Variabel tersedia: <code class="bg-slate-100 px-1 rounded">{nama}</code>, <code class="bg-slate-100 px-1 rounded">{id}</code>, <code class="bg-slate-100 px-1 rounded">{paket}</code>, <code class="bg-slate-100 px-1 rounded">{tagihan}</code>, <code class="bg-slate-100 px-1 rounded">{jatuh_tempo}</code>
             </p>
           </div>
+
+          <!-- Pengaturan Kirim Tagihan WA Otomatis (Fonnte) -->
+          <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label for="setting-auto-wa" class="text-xs font-semibold text-slate-800 cursor-pointer">
+                    Kirim Tagihan WA Otomatis (Fonnte)
+                  </label>
+                  <span id="auto-wa-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600">
+                    OFF • Nonaktif
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Jika ON, tagihan WA terkirim otomatis via Fonnte pada tanggal & jam jatuh tempo pelanggan
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0" title="Aktifkan / Matikan WA Otomatis">
+                <input type="checkbox" id="setting-auto-wa" onchange="updateAutoWaStatusBadge()" class="sr-only peer">
+                <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Jam Kirim Otomatis (WIB)</label>
+                <input type="time" id="setting-auto-wa-time" value="07:00" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Token API Fonnte</label>
+                <div class="relative">
+                  <input type="password" id="setting-fonnte-token" placeholder="Masukkan token dari Fonnte" class="w-full pl-3 pr-9 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500" />
+                  <button type="button" onclick="toggleFonnteTokenVisibility()" title="Tampilkan / Sembunyikan Token" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer">
+                    <i id="fonnte-token-eye" class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+              <span id="auto-wa-daily-status" class="text-slate-500">Status hari ini: Belum ada pengiriman otomatis.</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-test-auto-wa" onclick="runManualAutoWaCheck()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer transition">
+                  <i class="fa-brands fa-whatsapp mr-1"></i>Kirim Jatuh Tempo Hari Ini
+                </button>
+                <button type="button" onclick="resetTodayAutoWaLog()" title="Reset catatan kirim hari ini agar bisa diuji ulang" class="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium cursor-pointer transition">
+                  Reset Log
+                </button>
+              </div>
+            </div>
+
+            <details class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg p-2.5">
+              <summary class="font-medium text-slate-700 cursor-pointer select-none">
+                Info Cara Kerja & Opsi Jalan 24 Jam (Saat Browser Ditutup)
+              </summary>
+              <div class="mt-2 space-y-1.5 text-slate-500 leading-relaxed">
+                <p>• <strong>Mode Aplikasi Web:</strong> Selama halaman ini terbuka (atau begitu dibuka pada/setelah jam kirim), sistem otomatis mengirim WA lewat Fonnte untuk pelanggan yang jatuh tempo hari ini & belum lunas.</p>
+                <p>• <strong>Mode Server 24/7 (Opsional):</strong> Jika ingin terkirim walau HP/laptop mati, buat Edge Function di Supabase yang memanggil API Fonnte lalu jadwalkan lewat <code class="bg-slate-100 px-1 rounded">pg_cron</code>.</p>
+              </div>
+            </details>
+          </div>
+
           <button id="btn-save-settings" onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm py-2.5 rounded-xl transition cursor-pointer">
             Simpan Pengaturan ke Supabase
           </button>
@@ -873,7 +935,11 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         nama_usaha: 'Billing Bitlink',
         logo_url: '',
         alamat_usaha: 'Transfer BCA / Mandiri / DANA - Hubungi Admin',
-        template_wa: DEFAULT_WA_TEMPLATE
+        template_wa: DEFAULT_WA_TEMPLATE,
+        auto_wa_enabled: false,
+        auto_wa_time: '07:00',
+        fonnte_token: '',
+        auto_wa_sent_log: {}
       }
     };
 
@@ -893,6 +959,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     let deletedArchiveIds = [];
     let archiveCloudSynced = false;
     let isSyncingNow = false;
+    let isAutoWaSendingNow = false;
     let adminAuth = {
       username: 'admin',
       pinHash: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
@@ -1010,6 +1077,45 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       return `${year}-${month}-${day}`;
     }
 
+    function getJakartaTimeInfo() {
+      try {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(now);
+
+        const getPart = (type) => (parts.find(p => p.type === type) || {}).value || '';
+        const year = getPart('year');
+        const month = getPart('month');
+        const day = getPart('day');
+        const hourStr = getPart('hour') === '24' ? '00' : getPart('hour');
+        const minuteStr = getPart('minute');
+
+        const hourNum = Number(hourStr || 0);
+        const minuteNum = Number(minuteStr || 0);
+        return {
+          todayISO: `${year}-${month}-${day}`,
+          todayDateNum: Number(day || 0),
+          currentHHMM: `${String(hourNum).padStart(2, '0')}:${String(minuteNum).padStart(2, '0')}`,
+          currentMinutes: hourNum * 60 + minuteNum
+        };
+      } catch (err) {
+        const now = new Date();
+        return {
+          todayISO: getTodayISO(),
+          todayDateNum: now.getDate(),
+          currentHHMM: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+          currentMinutes: now.getHours() * 60 + now.getMinutes()
+        };
+      }
+    }
+
     function formatDateID(dateStr) {
       if (!dateStr) return '-';
       const parts = String(dateStr).split('-');
@@ -1120,7 +1226,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
             ...parsed.settings,
             nama_usaha: normalizeBrandName(parsed.settings.nama_usaha),
             logo_url: parsed.settings.logo_url || '',
-            template_wa: String(cachedTpl).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*')
+            template_wa: String(cachedTpl).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*'),
+            auto_wa_enabled: Boolean(parsed.settings.auto_wa_enabled),
+            auto_wa_time: parsed.settings.auto_wa_time || '07:00',
+            fonnte_token: parsed.settings.fonnte_token || '',
+            auto_wa_sent_log: (parsed.settings.auto_wa_sent_log && typeof parsed.settings.auto_wa_sent_log === 'object')
+              ? parsed.settings.auto_wa_sent_log
+              : {}
           };
         }
       } catch (err) {
@@ -1169,6 +1281,14 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         ? extraSync.waTemplate
         : (isArchiveBundleText(appState.settings.template_wa) ? DEFAULT_WA_TEMPLATE : (appState.settings.template_wa || DEFAULT_WA_TEMPLATE));
       const cleanAuth = extraSync && extraSync.adminAuth ? extraSync.adminAuth : { username: adminAuth.username, pinHash: adminAuth.pinHash };
+      const cleanAutoWa = extraSync && extraSync.autoWaConfig
+        ? extraSync.autoWaConfig
+        : {
+            enabled: Boolean(appState.settings.auto_wa_enabled),
+            time: String(appState.settings.auto_wa_time || '07:00'),
+            token: String(appState.settings.fonnte_token || ''),
+            sentLog: appState.settings.auto_wa_sent_log || {}
+          };
 
       return ARCHIVE_BUNDLE_MARKER_PREFIX + JSON.stringify({
         archives: cleanArchives,
@@ -1178,12 +1298,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         cashBalanceOffset: cleanOffset,
         waTemplate: cleanWaTemplate,
         adminAuth: cleanAuth,
+        autoWaConfig: cleanAutoWa,
         updatedAt: new Date().toISOString()
       });
     }
 
     function decodeArchiveBundleText(val) {
-      if (!isArchiveBundleText(val)) return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+      if (!isArchiveBundleText(val)) return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null, autoWaConfig: null };
       try {
         const parsed = JSON.parse(val.slice(ARCHIVE_BUNDLE_MARKER_PREFIX.length));
         return {
@@ -1193,11 +1314,12 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           installmentsMap: parsed && parsed.installmentsMap && typeof parsed.installmentsMap === 'object' ? parsed.installmentsMap : null,
           cashBalanceOffset: parsed && typeof parsed.cashBalanceOffset === 'number' ? parsed.cashBalanceOffset : null,
           waTemplate: parsed && typeof parsed.waTemplate === 'string' ? parsed.waTemplate : '',
-          adminAuth: parsed && parsed.adminAuth && typeof parsed.adminAuth === 'object' ? parsed.adminAuth : null
+          adminAuth: parsed && parsed.adminAuth && typeof parsed.adminAuth === 'object' ? parsed.adminAuth : null,
+          autoWaConfig: parsed && parsed.autoWaConfig && typeof parsed.autoWaConfig === 'object' ? parsed.autoWaConfig : null
         };
       } catch (err) {
         console.warn('Gagal mengurai bundle arsip pengaturan:', err);
-        return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+        return { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null, autoWaConfig: null };
       }
     }
 
@@ -1276,7 +1398,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           installmentsMap,
           cashBalanceOffset,
           waTemplate: effectiveWa,
-          adminAuth: { username: adminAuth.username, pinHash: adminAuth.pinHash }
+          adminAuth: { username: adminAuth.username, pinHash: adminAuth.pinHash },
+          autoWaConfig: {
+            enabled: Boolean(current.auto_wa_enabled),
+            time: String(current.auto_wa_time || '07:00'),
+            token: String(current.fonnte_token || ''),
+            sentLog: current.auto_wa_sent_log || {}
+          }
         });
         const payload = {
           id: 1,
@@ -1447,7 +1575,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           .map(parseArchiveRowFromCloud)
           .filter(Boolean);
 
-        let bundleData = { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null };
+        let bundleData = { archives: [], deletedIds: [], logoUrl: '', installmentsMap: null, cashBalanceOffset: null, waTemplate: '', adminAuth: null, autoWaConfig: null };
         const rawTpl = setRes.data && typeof setRes.data.template_wa === 'string' ? setRes.data.template_wa : '';
         if (isArchiveBundleText(rawTpl)) {
           bundleData = decodeArchiveBundleText(rawTpl);
@@ -1491,12 +1619,27 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
           const resolvedLogoUrl = logoExplicitlyCleared
             ? ''
             : (cloudLogoUrl || localLogoUrl);
+
+          const cloudAutoWa = bundleData.autoWaConfig || {};
+          const mergedSentLog = {
+            ...(appState.settings.auto_wa_sent_log || {}),
+            ...(cloudAutoWa.sentLog && typeof cloudAutoWa.sentLog === 'object' ? cloudAutoWa.sentLog : {})
+          };
+
           appState.settings = {
             ...appState.settings,
             ...setRes.data,
             nama_usaha: normalizeBrandName(setRes.data.nama_usaha),
             logo_url: resolvedLogoUrl,
-            template_wa: String(resolvedTemplateWa).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*')
+            template_wa: String(resolvedTemplateWa).replace(/\*Billing Wafa\*/gi, '*Billing Bitlink*'),
+            auto_wa_enabled: typeof cloudAutoWa.enabled === 'boolean'
+              ? cloudAutoWa.enabled
+              : Boolean(appState.settings.auto_wa_enabled),
+            auto_wa_time: cloudAutoWa.time || appState.settings.auto_wa_time || '07:00',
+            fonnte_token: typeof cloudAutoWa.token === 'string' && cloudAutoWa.token !== ''
+              ? cloudAutoWa.token
+              : (appState.settings.fonnte_token || ''),
+            auto_wa_sent_log: mergedSentLog
           };
           if (!cloudLogoUrl && localLogoUrl && !logoExplicitlyCleared) {
             syncSharedBundleToCloud(localLogoUrl, resolvedTemplateWa, false);
@@ -2079,7 +2222,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     }
 
     // ==========================================
-    // 6. WHATSAPP & STRUK DIGITAL
+    // 6. WHATSAPP, FONNTE OTOMATIS & STRUK DIGITAL
     // ==========================================
     function normalizeWhatsAppNumber(rawWa) {
       let digits = String(rawWa || '').replace(/\D/g, '');
@@ -2092,6 +2235,21 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       return digits;
     }
 
+    function buildCustomerBillingMessage(customer) {
+      const rawTpl = String(appState.settings.template_wa || '');
+      const tpl = isArchiveBundleText(rawTpl) || !rawTpl ? DEFAULT_WA_TEMPLATE : rawTpl;
+      const billToDisplay = customer.status === 'lunas'
+        ? Number(customer.tagihan || 0)
+        : (getCustomerRemainingBill(customer) || Number(customer.tagihan || 0));
+
+      return tpl
+        .replace(/\{nama\}/g, customer.nama || '')
+        .replace(/\{id\}/g, customer.id || '')
+        .replace(/\{paket\}/g, customer.paket || '')
+        .replace(/\{tagihan\}/g, formatRupiah(billToDisplay))
+        .replace(/\{jatuh_tempo\}/g, String(customer.jatuh_tempo || 10));
+    }
+
     function sendWhatsAppReminder(customerId) {
       const c = appState.customers.find(item => item.id === customerId);
       if (!c) return;
@@ -2102,16 +2260,196 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         return;
       }
 
-      const tpl = appState.settings.template_wa || DEFAULT_WA_TEMPLATE;
-      const message = tpl
-        .replace(/\{nama\}/g, c.nama || '')
-        .replace(/\{id\}/g, c.id || '')
-        .replace(/\{paket\}/g, c.paket || '')
-        .replace(/\{tagihan\}/g, formatRupiah(c.tagihan))
-        .replace(/\{jatuh_tempo\}/g, String(c.jatuh_tempo || 10));
-
+      const message = buildCustomerBillingMessage(c);
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function updateAutoWaStatusBadge() {
+      const checkbox = document.getElementById('setting-auto-wa');
+      const pill = document.getElementById('auto-wa-status-pill');
+      const statusTextEl = document.getElementById('auto-wa-daily-status');
+      const isEnabled = checkbox ? checkbox.checked : Boolean(appState.settings.auto_wa_enabled);
+
+      if (pill) {
+        if (isEnabled) {
+          pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200';
+          pill.textContent = 'ON • Aktif';
+        } else {
+          pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-600';
+          pill.textContent = 'OFF • Nonaktif';
+        }
+      }
+
+      if (statusTextEl) {
+        const { todayISO, todayDateNum } = getJakartaTimeInfo();
+        const sentLog = appState.settings.auto_wa_sent_log || {};
+        const sentToday = Array.isArray(sentLog[todayISO]) ? sentLog[todayISO] : [];
+        const dueTodayCustomers = (appState.customers || []).filter(
+          c => c.status !== 'lunas' && Number(c.jatuh_tempo) === todayDateNum
+        );
+        const sendTime = (document.getElementById('setting-auto-wa-time')?.value) || appState.settings.auto_wa_time || '07:00';
+        statusTextEl.textContent = `Tgl ${todayDateNum} (${todayISO}) • Jatuh tempo belum lunas: ${dueTodayCustomers.length} • Terkirim hari ini: ${sentToday.length} • Jadwal: ${sendTime} WIB`;
+      }
+    }
+
+    function toggleFonnteTokenVisibility() {
+      const input = document.getElementById('setting-fonnte-token');
+      const eye = document.getElementById('fonnte-token-eye');
+      if (!input || !eye) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        eye.className = 'fa-regular fa-eye-slash';
+      } else {
+        input.type = 'password';
+        eye.className = 'fa-regular fa-eye';
+      }
+    }
+
+    async function sendViaFonnteAPI(token, phone, message) {
+      const formData = new FormData();
+      formData.append('target', phone);
+      formData.append('message', message);
+      formData.append('countryCode', '62');
+
+      const response = await fetch('https://api.fonnte.com/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': token
+        },
+        body: formData
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (_e) {
+        data = {};
+      }
+
+      if (!response.ok || data.status === false) {
+        const reason = data.reason || data.detail || data.message || `HTTP ${response.status}`;
+        throw new Error(String(reason));
+      }
+      return data;
+    }
+
+    async function checkAndRunAutoWaBilling(isManualTrigger = false) {
+      if (isAutoWaSendingNow) return;
+
+      const enabled = Boolean(appState.settings.auto_wa_enabled);
+      const token = String(appState.settings.fonnte_token || '').trim();
+      const targetTimeStr = String(appState.settings.auto_wa_time || '07:00').trim();
+
+      if (!isManualTrigger && !enabled) {
+        return;
+      }
+
+      if (!token) {
+        if (isManualTrigger) {
+          showToast('Isi Token API Fonnte terlebih dahulu lalu klik Simpan Pengaturan.', true);
+        }
+        return;
+      }
+
+      const { todayISO, todayDateNum, currentMinutes } = getJakartaTimeInfo();
+      const [tHourStr, tMinStr] = targetTimeStr.split(':');
+      const targetMinutes = (Number(tHourStr || 7) * 60) + Number(tMinStr || 0);
+
+      if (!isManualTrigger && currentMinutes < targetMinutes) {
+        return;
+      }
+
+      const sentLog = { ...(appState.settings.auto_wa_sent_log || {}) };
+      const sentTodaySet = new Set(Array.isArray(sentLog[todayISO]) ? sentLog[todayISO].map(String) : []);
+
+      const targets = (appState.customers || []).filter((c) => {
+        if (c.status === 'lunas') return false;
+        if (Number(c.jatuh_tempo) !== todayDateNum) return false;
+        if (sentTodaySet.has(String(c.id))) return false;
+        return Boolean(normalizeWhatsAppNumber(c.wa));
+      });
+
+      if (targets.length === 0) {
+        if (isManualTrigger) {
+          showToast(`Tidak ada tagihan jatuh tempo baru hari ini (Tgl ${todayDateNum}) yang belum terkirim.`);
+        }
+        return;
+      }
+
+      isAutoWaSendingNow = true;
+      const testBtn = document.getElementById('btn-test-auto-wa');
+      if (testBtn && isManualTrigger) {
+        testBtn.disabled = true;
+        testBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengirim...';
+      }
+
+      let successCount = 0;
+      let lastErrorMsg = '';
+
+      try {
+        for (const customer of targets) {
+          const phone = normalizeWhatsAppNumber(customer.wa);
+          if (!phone) continue;
+          const message = buildCustomerBillingMessage(customer);
+          try {
+            await sendViaFonnteAPI(token, phone, message);
+            sentTodaySet.add(String(customer.id));
+            successCount += 1;
+          } catch (sendErr) {
+            console.error(`Gagal kirim WA Fonnte ke ${customer.nama}:`, sendErr);
+            lastErrorMsg = sendErr.message || 'Gagal kirim ke Fonnte';
+          }
+        }
+
+        if (successCount > 0) {
+          // Simpan log hanya untuk 7 hari terakhir agar ukuran data tetap ringkas
+          const prunedLog = {};
+          Object.keys(sentLog)
+            .sort()
+            .slice(-6)
+            .forEach((k) => { prunedLog[k] = sentLog[k]; });
+          prunedLog[todayISO] = Array.from(sentTodaySet);
+
+          appState.settings.auto_wa_sent_log = prunedLog;
+          persistLocalState();
+          updateAutoWaStatusBadge();
+          await syncSharedBundleToCloud(null, null, false);
+          showToast(`WA Otomatis Fonnte terkirim ke ${successCount} pelanggan jatuh tempo hari ini!`);
+        } else if (isManualTrigger && lastErrorMsg) {
+          showToast('Gagal kirim WA via Fonnte: ' + lastErrorMsg, true);
+        }
+      } finally {
+        isAutoWaSendingNow = false;
+        if (testBtn && isManualTrigger) {
+          testBtn.disabled = false;
+          testBtn.innerHTML = '<i class="fa-brands fa-whatsapp mr-1"></i>Kirim Jatuh Tempo Hari Ini';
+        }
+      }
+    }
+
+    async function runManualAutoWaCheck() {
+      // Ambil nilai terbaru dari input form jika belum ditekan simpan
+      const tokenInput = document.getElementById('setting-fonnte-token');
+      const timeInput = document.getElementById('setting-auto-wa-time');
+      if (tokenInput && tokenInput.value.trim()) {
+        appState.settings.fonnte_token = tokenInput.value.trim();
+      }
+      if (timeInput && timeInput.value) {
+        appState.settings.auto_wa_time = timeInput.value;
+      }
+      await checkAndRunAutoWaBilling(true);
+    }
+
+    async function resetTodayAutoWaLog() {
+      const { todayISO } = getJakartaTimeInfo();
+      const sentLog = { ...(appState.settings.auto_wa_sent_log || {}) };
+      delete sentLog[todayISO];
+      appState.settings.auto_wa_sent_log = sentLog;
+      persistLocalState();
+      updateAutoWaStatusBadge();
+      await syncSharedBundleToCloud(null, null, false);
+      showToast('Log pengiriman WA hari ini berhasil direset.');
     }
 
     function openReceiptModal(customerId) {
@@ -2864,6 +3202,9 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const adminUserEl = document.getElementById('setting-admin-user');
       const brandAddrEl = document.getElementById('setting-brand-address');
       const waTplEl = document.getElementById('setting-wa-template');
+      const autoWaCheckEl = document.getElementById('setting-auto-wa');
+      const autoWaTimeEl = document.getElementById('setting-auto-wa-time');
+      const fonnteTokenEl = document.getElementById('setting-fonnte-token');
 
       if (brandNameEl && activeEl !== brandNameEl) {
         brandNameEl.value = appState.settings.nama_usaha || '';
@@ -2889,6 +3230,16 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       if (waTplEl && activeEl !== waTplEl) {
         waTplEl.value = isArchiveBundleText(rawTpl) ? DEFAULT_WA_TEMPLATE : (rawTpl || DEFAULT_WA_TEMPLATE);
       }
+      if (autoWaCheckEl && activeEl !== autoWaCheckEl) {
+        autoWaCheckEl.checked = Boolean(appState.settings.auto_wa_enabled);
+      }
+      if (autoWaTimeEl && activeEl !== autoWaTimeEl) {
+        autoWaTimeEl.value = appState.settings.auto_wa_time || '07:00';
+      }
+      if (fonnteTokenEl && activeEl !== fonnteTokenEl) {
+        fonnteTokenEl.value = appState.settings.fonnte_token || '';
+      }
+      updateAutoWaStatusBadge();
     }
 
     function compressLogoFileToDataUrl(file, maxSize = 140, quality = 0.65) {
@@ -2967,6 +3318,9 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const brandLogoVal = urlLogoVal || (existingLogo.startsWith('data:image/') ? existingLogo : '');
       const brandAddrVal = document.getElementById('setting-brand-address').value.trim();
       const waTplVal = document.getElementById('setting-wa-template').value;
+      const autoWaEnabledVal = Boolean(document.getElementById('setting-auto-wa')?.checked);
+      const autoWaTimeVal = document.getElementById('setting-auto-wa-time')?.value || '07:00';
+      const fonnteTokenVal = (document.getElementById('setting-fonnte-token')?.value || '').trim();
 
       logoExplicitlyCleared = !brandLogoVal;
       appState.settings = {
@@ -2975,16 +3329,22 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         nama_usaha: brandNameVal,
         logo_url: brandLogoVal,
         alamat_usaha: brandAddrVal,
-        template_wa: waTplVal
+        template_wa: waTplVal,
+        auto_wa_enabled: autoWaEnabledVal,
+        auto_wa_time: autoWaTimeVal,
+        fonnte_token: fonnteTokenVal
       };
       persistLocalState();
       applyBrandLogoUI();
+      updateAutoWaStatusBadge();
 
       try {
         await syncSharedBundleToCloud(brandLogoVal, waTplVal, true);
         document.getElementById('setting-admin-pass').value = '';
         await syncAllFromSupabase(false);
-        showToast('Pengaturan, logo & keamanan login disimpan & disamakan ke semua perangkat!');
+        showToast('Pengaturan, logo & WA Otomatis Fonnte disimpan ke semua perangkat!');
+        // Langsung cek jika mode ON dan jam sudah masuk
+        await checkAndRunAutoWaBilling(false);
       } catch (err) {
         showToast('Gagal menyimpan ke Cloud Supabase: ' + err.message, true);
       } finally {
@@ -3054,16 +3414,19 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       loadLocalCache();
       refreshAllUI();
       await syncAllFromSupabase(false);
+      await checkAndRunAutoWaBilling(false);
 
-      document.addEventListener('visibilitychange', () => {
+      document.addEventListener('visibilitychange', async () => {
         if (!document.hidden) {
-          syncAllFromSupabase(false);
+          await syncAllFromSupabase(false);
+          await checkAndRunAutoWaBilling(false);
         }
       });
 
-      setInterval(() => {
+      setInterval(async () => {
         if (!document.hidden) {
-          syncAllFromSupabase(false);
+          await syncAllFromSupabase(false);
+          await checkAndRunAutoWaBilling(false);
         }
       }, 20000);
     });
