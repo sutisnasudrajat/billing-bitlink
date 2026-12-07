@@ -28,18 +28,99 @@
     }
   </script>
   <style>
+    :root {
+      --rcp-print-width: 100%;
+      --rcp-print-padding: 3mm;
+      --rcp-print-font: 10.5px;
+      --rcp-print-brand-font: 13px;
+      --rcp-print-sub-font: 9.5px;
+      --rcp-print-total-font: 13.5px;
+    }
+
+    @page {
+      margin: 0;
+    }
+
     @media print {
-      body * { visibility: hidden; }
-      #receipt-print-area, #receipt-print-area * { visibility: visible; }
-      #receipt-print-area {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 100%;
-        padding: 16px;
-        background: white;
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        display: block !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
-      .no-print { display: none !important; }
+
+      /* Sembunyikan seluruh elemen halaman selain modal struk */
+      body > *:not(#modal-receipt) {
+        display: none !important;
+      }
+
+      #modal-receipt {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      #modal-receipt > div {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        background: transparent !important;
+      }
+
+      /* Menyesuaikan otomatis lebar kertas printer resi/thermal (58mm, 80mm, 100x150mm, dll) */
+      #receipt-print-area {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: var(--rcp-print-width, 100%) !important;
+        max-width: var(--rcp-print-width, 100%) !important;
+        margin: 0 !important;
+        padding: var(--rcp-print-padding, 3mm) !important;
+        border: 1.5px dashed #334155 !important;
+        border-radius: 0 !important;
+        background: #ffffff !important;
+        box-sizing: border-box !important;
+        font-size: var(--rcp-print-font, 10.5px) !important;
+        line-height: 1.35 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      #receipt-print-area #rcp-brand {
+        font-size: var(--rcp-print-brand-font, 13px) !important;
+        line-height: 1.2 !important;
+      }
+
+      #receipt-print-area #rcp-address {
+        font-size: var(--rcp-print-sub-font, 9.5px) !important;
+        line-height: 1.25 !important;
+      }
+
+      #receipt-print-area .text-xs {
+        font-size: var(--rcp-print-font, 10.5px) !important;
+      }
+
+      #receipt-print-area #rcp-total {
+        font-size: var(--rcp-print-total-font, 13.5px) !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
     }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -298,7 +379,7 @@
       <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
         <div class="relative flex-1 w-full md:max-w-md">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="search-input" oninput="renderCustomers()"  class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+          <input type="text" id="search-input" oninput="renderCustomers()" placeholder="Cari nama, ID (WF-001), atau nomor WA..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -786,34 +867,47 @@
   <!-- MODAL: STRUK PEMBAYARAN DIGITAL -->
   <div id="modal-receipt" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4">
-      <div id="receipt-print-area" class="border border-dashed border-slate-300 rounded-xl p-5 bg-slate-50/50 space-y-3 text-sm">
-        <div class="text-center border-b border-dashed border-slate-300 pb-3">
-          <h4 id="rcp-brand" class="font-bold text-base text-slate-900 uppercase tracking-wide">BILLING BITLINK</h4>
-          <p id="rcp-address" class="text-xs text-slate-500">Bukti Pembayaran Tagihan Internet</p>
+      <div id="receipt-print-area" class="mx-auto w-full border border-dashed border-slate-300 rounded-xl p-4 sm:p-5 bg-slate-50/50 space-y-2.5 text-sm transition-all">
+        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+          <h4 id="rcp-brand" class="font-bold text-base text-slate-900 uppercase tracking-wide break-words">BILLING BITLINK</h4>
+          <p id="rcp-address" class="text-xs text-slate-500 break-words">Bukti Pembayaran Tagihan Internet</p>
         </div>
         <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-500">No. Referensi:</span><span id="rcp-ref" class="font-mono font-semibold text-slate-800">INV-000</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Tanggal Bayar:</span><span id="rcp-date" class="text-slate-800">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">ID Pelanggan:</span><span id="rcp-id" class="font-mono text-slate-800">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Nama:</span><span id="rcp-name" class="font-semibold text-slate-800">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Paket:</span><span id="rcp-package" class="text-slate-800">-</span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Periode:</span><span id="rcp-period" class="text-slate-800">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">No. Ref:</span><span id="rcp-ref" class="font-mono font-semibold text-slate-800 text-right break-all">INV-000</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Tanggal:</span><span id="rcp-date" class="text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">ID Pelanggan:</span><span id="rcp-id" class="font-mono text-slate-800 text-right">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Nama:</span><span id="rcp-name" class="font-semibold text-slate-800 text-right break-words">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Paket:</span><span id="rcp-package" class="text-slate-800 text-right break-words">-</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Periode:</span><span id="rcp-period" class="text-slate-800 text-right">-</span></div>
         </div>
-        <div class="border-t border-dashed border-slate-300 pt-3 flex justify-between items-center">
-          <span class="font-semibold text-slate-700">TOTAL LUNAS</span>
-          <span id="rcp-total" class="font-bold text-lg text-emerald-600">Rp 0</span>
+        <div class="border-t border-dashed border-slate-300 pt-2.5 flex justify-between items-center gap-2">
+          <span class="font-semibold text-slate-700 shrink-0">TOTAL LUNAS</span>
+          <span id="rcp-total" class="font-bold text-lg text-emerald-600 text-right">Rp 0</span>
         </div>
-        <p class="text-[11px] text-center text-slate-400 pt-1">Terima kasih atas pembayaran Anda.</p>
+        <p class="text-[11px] text-center text-slate-400 pt-0.5">Terima kasih atas pembayaran Anda.</p>
+      </div>
+
+      <!-- Pilihan Ukuran Kertas Printer Resi / Thermal -->
+      <div class="no-print bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+        <label for="receipt-paper-size" class="block text-[11px] font-semibold text-slate-700">
+          <i class="fa-solid fa-ruler-horizontal mr-1 text-blue-600"></i>Ukuran Kertas Printer Resi
+        </label>
+        <select id="receipt-paper-size" onchange="applyReceiptPaperSize(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-blue-500">
+          <option value="auto">Otomatis (Ikuti Ukuran Kertas Printer)</option>
+          <option value="58mm">Thermal Kecil (58mm)</option>
+          <option value="80mm">Thermal Sedang (80mm)</option>
+          <option value="100mm">Resi Paket A6 (100×150mm)</option>
+        </select>
       </div>
 
       <div class="grid grid-cols-3 gap-2 no-print">
-        <button onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+        <button onclick="window.print()" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-print"></i> Print
         </button>
-        <button onclick="copyReceiptText()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
-          <i class="fa-regular fa-copy"></i> Salin
+        <button onclick="downloadReceiptJpg()" class="py-2.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-regular fa-image"></i> Simpan JPG
         </button>
-        <button id="btn-send-receipt-wa" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+        <button id="btn-send-receipt-wa" class="py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
           <i class="fa-brands fa-whatsapp"></i> Kirim WA
         </button>
       </div>
@@ -2495,80 +2589,429 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       showToast('Log pengiriman WA hari ini berhasil direset.');
     }
 
+    const RECEIPT_PAPER_STORAGE_KEY = 'billing_bitlink_receipt_paper_size_v1';
+
+    function applyReceiptPaperSize(sizeMode = null) {
+      const mode = sizeMode || localStorage.getItem(RECEIPT_PAPER_STORAGE_KEY) || 'auto';
+      try {
+        localStorage.setItem(RECEIPT_PAPER_STORAGE_KEY, mode);
+      } catch (e) {}
+
+      const selectEl = document.getElementById('receipt-paper-size');
+      if (selectEl && selectEl.value !== mode) {
+        selectEl.value = mode;
+      }
+
+      const presets = {
+        'auto': {
+          width: '100%',
+          padding: '3mm',
+          font: '10.5px',
+          brandFont: '13px',
+          subFont: '9.5px',
+          totalFont: '13.5px',
+          previewMaxWidth: '100%'
+        },
+        '58mm': {
+          width: '54mm',
+          padding: '2mm 2.5mm',
+          font: '9.5px',
+          brandFont: '11.5px',
+          subFont: '8.5px',
+          totalFont: '12px',
+          previewMaxWidth: '230px'
+        },
+        '80mm': {
+          width: '76mm',
+          padding: '3mm',
+          font: '10.5px',
+          brandFont: '13px',
+          subFont: '9.5px',
+          totalFont: '13.5px',
+          previewMaxWidth: '300px'
+        },
+        '100mm': {
+          width: '96mm',
+          padding: '4mm',
+          font: '11.5px',
+          brandFont: '14px',
+          subFont: '10px',
+          totalFont: '15px',
+          previewMaxWidth: '100%'
+        }
+      };
+
+      const cfg = presets[mode] || presets['auto'];
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--rcp-print-width', cfg.width);
+      rootStyle.setProperty('--rcp-print-padding', cfg.padding);
+      rootStyle.setProperty('--rcp-print-font', cfg.font);
+      rootStyle.setProperty('--rcp-print-brand-font', cfg.brandFont);
+      rootStyle.setProperty('--rcp-print-sub-font', cfg.subFont);
+      rootStyle.setProperty('--rcp-print-total-font', cfg.totalFont);
+
+      const printArea = document.getElementById('receipt-print-area');
+      if (printArea) {
+        printArea.style.maxWidth = cfg.previewMaxWidth;
+      }
+    }
+
     function openReceiptModal(customerId) {
       const c = appState.customers.find(item => item.id === customerId);
       if (!c) return;
 
       const monthLabel = document.getElementById('current-month-label')?.textContent || 'Bulan Ini';
       const refCode = `INV-${String(c.id).replace(/[^A-Z0-9]/gi, '')}-${getTodayISO().replace(/-/g, '')}`;
+      const brandText = appState.settings.nama_usaha || 'BILLING BITLINK';
+      const addressText = appState.settings.alamat_usaha || 'Bukti Pembayaran Tagihan Internet';
+      const dateText = formatDateID(c.terakhir_bayar || getTodayISO());
+      const totalText = formatRupiah(c.tagihan);
 
-      document.getElementById('rcp-brand').textContent = appState.settings.nama_usaha || 'BILLING BITLINK';
-      document.getElementById('rcp-address').textContent = appState.settings.alamat_usaha || 'Bukti Pembayaran Tagihan Internet';
+      document.getElementById('rcp-brand').textContent = brandText;
+      document.getElementById('rcp-address').textContent = addressText;
       document.getElementById('rcp-ref').textContent = refCode;
-      document.getElementById('rcp-date').textContent = formatDateID(c.terakhir_bayar || getTodayISO());
+      document.getElementById('rcp-date').textContent = dateText;
       document.getElementById('rcp-id').textContent = c.id;
       document.getElementById('rcp-name').textContent = c.nama;
       document.getElementById('rcp-package').textContent = c.paket || '-';
       document.getElementById('rcp-period').textContent = monthLabel;
-      document.getElementById('rcp-total').textContent = formatRupiah(c.tagihan);
+      document.getElementById('rcp-total').textContent = totalText;
 
       currentReceiptData = {
         refCode,
-        brand: appState.settings.nama_usaha || 'BILLING BITLINK',
+        date: dateText,
+        brand: brandText,
+        address: addressText,
         id: c.id,
         name: c.nama,
         pkg: c.paket || '-',
         period: monthLabel,
-        total: formatRupiah(c.tagihan),
+        total: totalText,
         wa: c.wa
       };
 
       const waBtn = document.getElementById('btn-send-receipt-wa');
       if (waBtn) {
-        waBtn.onclick = () => {
-          const phone = normalizeWhatsAppNumber(c.wa);
-          if (!phone) {
-            showToast('Nomor WhatsApp pelanggan belum valid.', true);
-            return;
-          }
-          const receiptMsg = buildReceiptPlainText();
-          window.open(`https://wa.me/${phone}?text=${encodeURIComponent(receiptMsg)}`, '_blank', 'noopener,noreferrer');
-        };
+        waBtn.onclick = () => sendReceiptJpgToWhatsApp();
       }
 
+      applyReceiptPaperSize();
       const modal = document.getElementById('modal-receipt');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function buildReceiptPlainText() {
-      const r = currentReceiptData || {};
-      return [
-        `*${r.brand || 'BILLING BITLINK'}*`,
-        `Bukti Pembayaran Tagihan Internet`,
-        `No. Ref: ${r.refCode || '-'}`,
-        `ID Pelanggan: ${r.id || '-'}`,
-        `Nama: ${r.name || '-'}`,
-        `Paket: ${r.pkg || '-'}`,
-        `Periode: ${r.period || '-'}`,
-        `Total Lunas: *${r.total || 'Rp 0'}*`,
-        `Terima kasih.`
-      ].join('\n');
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      if (words.length === 0) return [''];
+      const lines = [];
+      let currentLine = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const testLine = currentLine + ' ' + words[i];
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          lines.push(currentLine);
+          currentLine = words[i];
+        }
+      }
+      lines.push(currentLine);
+      return lines;
     }
 
-    function copyReceiptText() {
-      const text = buildReceiptPlainText();
-      const tempInput = document.createElement('textarea');
-      tempInput.value = text;
-      document.body.appendChild(tempInput);
-      tempInput.select();
+    function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function renderReceiptToCanvas() {
+      const r = currentReceiptData || {};
+      const scale = 3; // Resolusi tinggi (3x DPI) agar tajam saat dikirim ke WA
+      const outerPad = 16;
+      const cardW = 360;
+      const innerPadX = 22;
+      const innerPadTop = 24;
+      const innerPadBottom = 22;
+      const contentW = cardW - innerPadX * 2;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const sansFont = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const monoFont = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      const brandTitle = String(r.brand || 'BILLING BITLINK').toUpperCase();
+      const subtitleText = String(r.address || 'Bukti Pembayaran Tagihan Internet');
+
+      ctx.font = `700 17px ${sansFont}`;
+      const brandLines = wrapCanvasLines(ctx, brandTitle, contentW);
+
+      ctx.font = `400 12px ${sansFont}`;
+      const subtitleLines = wrapCanvasLines(ctx, subtitleText, contentW);
+
+      const detailRows = [
+        { label: 'No. Ref:', value: String(r.refCode || '-'), font: `600 12px ${monoFont}`, color: '#1e293b' },
+        { label: 'Tanggal:', value: String(r.date || '-'), font: `400 12.5px ${sansFont}`, color: '#1e293b' },
+        { label: 'ID Pelanggan:', value: String(r.id || '-'), font: `500 12px ${monoFont}`, color: '#1e293b' },
+        { label: 'Nama:', value: String(r.name || '-'), font: `700 12.5px ${sansFont}`, color: '#0f172a' },
+        { label: 'Paket:', value: String(r.pkg || '-'), font: `400 12.5px ${sansFont}`, color: '#1e293b' },
+        { label: 'Periode:', value: String(r.period || '-'), font: `400 12.5px ${sansFont}`, color: '#1e293b' }
+      ];
+
+      const preparedRows = detailRows.map((row) => {
+        ctx.font = `400 12.5px ${sansFont}`;
+        const labelW = ctx.measureText(row.label).width;
+        const maxValW = Math.max(110, contentW - labelW - 14);
+        ctx.font = row.font;
+        const valLines = wrapCanvasLines(ctx, row.value, maxValW);
+        return { ...row, valLines, rowHeight: Math.max(22, valLines.length * 17 + 5) };
+      });
+
+      const headerHeight = (brandLines.length * 22) + 4 + (subtitleLines.length * 17);
+      const detailsHeight = preparedRows.reduce((sum, item) => sum + item.rowHeight, 0);
+      const totalSectionHeight = 26;
+      const footerHeight = 18;
+
+      const cardH =
+        innerPadTop +
+        headerHeight +
+        14 +
+        14 +
+        detailsHeight +
+        12 +
+        14 +
+        totalSectionHeight +
+        14 +
+        footerHeight +
+        innerPadBottom;
+
+      const totalW = cardW + outerPad * 2;
+      const totalH = cardH + outerPad * 2;
+
+      canvas.width = Math.round(totalW * scale);
+      canvas.height = Math.round(totalH * scale);
+      ctx.scale(scale, scale);
+
+      // Latar putih penuh untuk format JPG
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      // Kartu struk dengan border putus-putus membulat
+      const cardX = outerPad;
+      const cardY = outerPad;
+      drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.fillStyle = '#fafbfc';
+      ctx.fill();
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
+      ctx.restore();
+
+      const centerX = cardX + cardW / 2;
+      const leftX = cardX + innerPadX;
+      const rightX = cardX + cardW - innerPadX;
+      let cursorY = cardY + innerPadTop;
+
+      // 1. Nama Usaha & Subjudul
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 17px ${sansFont}`;
+      brandLines.forEach((line) => {
+        ctx.fillText(line, centerX, cursorY);
+        cursorY += 22;
+      });
+
+      cursorY += 3;
+      ctx.fillStyle = '#64748b';
+      ctx.font = `400 12px ${sansFont}`;
+      subtitleLines.forEach((line) => {
+        ctx.fillText(line, centerX, cursorY);
+        cursorY += 17;
+      });
+
+      // Garis putus-putus atas
+      cursorY += 12;
+      ctx.save();
+      ctx.setLineDash([3.5, 3]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(leftX, cursorY);
+      ctx.lineTo(rightX, cursorY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Detail Tagihan
+      cursorY += 14;
+      preparedRows.forEach((row) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = `400 12.5px ${sansFont}`;
+        ctx.fillText(row.label, leftX, cursorY);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = row.color;
+        ctx.font = row.font;
+        row.valLines.forEach((vLine, idx) => {
+          ctx.fillText(vLine, rightX, cursorY + idx * 17);
+        });
+
+        cursorY += row.rowHeight;
+      });
+
+      // Garis putus-putus bawah
+      cursorY += 8;
+      ctx.save();
+      ctx.setLineDash([3.5, 3]);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(leftX, cursorY);
+      ctx.lineTo(rightX, cursorY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. TOTAL LUNAS
+      cursorY += 15;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#334155';
+      ctx.font = `700 13.5px ${sansFont}`;
+      ctx.fillText('TOTAL LUNAS', leftX, cursorY + 10);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#059669';
+      ctx.font = `700 19px ${sansFont}`;
+      ctx.fillText(String(r.total || 'Rp 0'), rightX, cursorY + 10);
+
+      // 4. Ucapan Terima Kasih
+      cursorY += 36;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `400 11.5px ${sansFont}`;
+      ctx.fillText('Terima kasih atas pembayaran Anda.', centerX, cursorY);
+
+      return canvas;
+    }
+
+    function canvasToBlobAsync(canvas, mimeType = 'image/jpeg', quality = 0.95) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Gagal membuat file gambar JPG.'));
+        }, mimeType, quality);
+      });
+    }
+
+    function triggerJpgDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      // Jangan langsung revoke URL terlalu cepat agar DownloadManager di HP/Android tidak gagal mengunduh
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    async function downloadReceiptJpg() {
+      if (!currentReceiptData) return;
       try {
-        document.execCommand('copy');
-        showToast('Teks struk berhasil disalin!');
+        const canvas = renderReceiptToCanvas();
+        const jpgBlob = await canvasToBlobAsync(canvas, 'image/jpeg', 0.95);
+        const fileName = `Struk-${currentReceiptData.refCode || 'Pembayaran'}.jpg`;
+        triggerJpgDownload(jpgBlob, fileName);
+        showToast(`File ${fileName} berhasil disimpan!`);
       } catch (err) {
-        showToast('Gagal menyalin teks struk.', true);
-      } finally {
-        document.body.removeChild(tempInput);
+        showToast('Gagal menyimpan JPG: ' + err.message, true);
+      }
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function sendReceiptJpgToWhatsApp() {
+      const r = currentReceiptData;
+      if (!r) return;
+
+      const phone = normalizeWhatsAppNumber(r.wa);
+      if (!phone) {
+        showToast('Nomor WhatsApp pelanggan belum valid.', true);
+        return;
+      }
+
+      const fileName = `Struk-${r.refCode || 'Pembayaran'}.jpg`;
+
+      try {
+        const canvas = renderReceiptToCanvas();
+        const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        const jpgBlob = dataUrlToBlob(jpgDataUrl);
+
+        // 1. Unduh file JPG struk agar langsung muncul di urutan teratas Galeri / Download HP
+        triggerJpgDownload(jpgBlob, fileName);
+
+        // 2. Salin gambar struk ke clipboard agar langsung muncul di keyboard (tinggal tempel/paste di chat WA)
+        let imageCopied = false;
+        if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+          try {
+            const pngBlob = await canvasToBlobAsync(canvas, 'image/png', 1.0);
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': pngBlob })
+            ]);
+            imageCopied = true;
+          } catch (clipErr) {
+            console.warn('Salin gambar ke clipboard tidak tersedia:', clipErr);
+          }
+        }
+
+        if (imageCopied) {
+          showToast(`Struk ${fileName} disiapkan! Membuka chat WA ${r.name}...`);
+        } else {
+          showToast(`Struk ${fileName} disimpan! Membuka chat WA ${r.name}...`);
+        }
+
+        // 3. Langsung masuk ke aplikasi WhatsApp & buka ruang chat pelanggan tersebut
+        const waUrl = `https://wa.me/${phone}`;
+        const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (isMobileDevice) {
+          setTimeout(() => {
+            window.location.href = waUrl;
+          }, 350);
+        } else {
+          const popup = window.open(waUrl, '_blank', 'noopener,noreferrer');
+          if (!popup) {
+            window.location.href = waUrl;
+          }
+        }
+      } catch (err) {
+        showToast('Gagal menyiapkan struk JPG: ' + err.message, true);
       }
     }
 
