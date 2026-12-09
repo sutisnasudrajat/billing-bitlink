@@ -805,9 +805,8 @@
             <select id="cust-package" onchange="autoFillPrice()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
               <option value="Home 5 Mbps">Home 5 Mbps</option>
               <option value="Home 10 Mbps">Home 10 Mbps</option>
+              <option value="Home 15 Mbps">Home 15 Mbps</option>
               <option value="Home 20 Mbps">Home 20 Mbps</option>
-              <option value="Home 30 Mbps">Home 30 Mbps</option>
-              <option value="Fast 50 Mbps">Fast 50 Mbps</option>
               <option value="Custom">Paket Custom</option>
             </select>
           </div>
@@ -1011,10 +1010,10 @@ Berikut rincian tagihan internet *Billing Bitlink* bulan ini:
 Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
 
     const PACKAGE_PRICES = {
+      'Home 5 Mbps': 10000,
       'Home 10 Mbps': 150000,
-      'Home 20 Mbps': 200000,
-      'Home 30 Mbps': 250000,
-      'Fast 50 Mbps': 350000
+      'Home 15 Mbps': 200000,
+      'Fast 20 Mbps': 250000
     };
 
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
@@ -2076,8 +2075,8 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         nameInput.value = '';
         waInput.value = '';
         addrInput.value = '';
-        pkgSelect.value = 'Home 10 Mbps';
-        priceInput.value = PACKAGE_PRICES['Home 10 Mbps'];
+        pkgSelect.value = 'Home 5 Mbps';
+        priceInput.value = PACKAGE_PRICES['Home 5 Mbps'];
       }
 
       modal.classList.remove('hidden');
