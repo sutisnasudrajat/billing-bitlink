@@ -2073,8 +2073,9 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const addrInput = document.getElementById('cust-address');
       const pkgSelect = document.getElementById('cust-package');
       const priceInput = document.getElementById('cust-price');
-
+const modeTabs = document.getElementById('customer-mode-tabs');
       if (customerId) {
+        if (modeTabs) modeTabs.classList.add('hidden');
         const existing = appState.customers.find(c => c.id === customerId);
         if (!existing) return;
         title.textContent = 'Edit Data Pelanggan';
@@ -2090,6 +2091,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         priceInput.value = existing.tagihan || 150000;
       } else {
         title.textContent = 'Tambah Pelanggan Baru';
+        if (modeTabs) modeTabs.classList.remove('hidden');
         editIdInput.value = '';
         idInput.value = generateNextCustomerId();
         idInput.readOnly = false;
