@@ -389,10 +389,6 @@
           <button onclick="setFilterStatus('paid')" id="filter-paid" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">Sudah Lunas</button>
         </div>
 
-        <button onclick="openBulkImportModal()" class="flex-1 sm:flex-initial justify-center px-3 sm:px-3.5 py-2 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-file-import"></i>
-          <span>Import Banyak</span>
-        </button>
       </div>
     </div>
   </div>
@@ -787,7 +783,16 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-
+<div id="customer-mode-tabs" class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+  <button type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5">
+    <i class="fa-solid fa-user-plus text-blue-600"></i>
+    <span>Input Satuan</span>
+  </button>
+  <button type="button" onclick="closeModal('modal-customer'); openBulkImportModal();" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition cursor-pointer">
+    <i class="fa-solid fa-file-import text-indigo-600"></i>
+    <span>Import Banyak</span>
+  </button>
+</div>
       <form id="form-customer" onsubmit="handleCustomerSubmit(event)" class="space-y-3.5">
         <input type="hidden" id="cust-edit-id" />
         <div class="grid grid-cols-2 gap-3">
