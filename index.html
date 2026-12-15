@@ -39,7 +39,6 @@
       overflow: hidden;
     }
 
-    /* Topbar & Menu Pojok Kiri Atas */
     .topbar {
       height: 56px;
       flex-shrink: 0;
@@ -152,7 +151,6 @@
       border-radius: 6px;
     }
 
-    /* Sidebar Drawer */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -272,11 +270,11 @@
       font-weight: 600;
     }
 
-    /* Area Konten Utama */
     .workspace {
       flex: 1;
       position: relative;
       overflow: hidden;
+      min-height: 0;
     }
 
     .billing-stage {
@@ -287,7 +285,28 @@
       background: var(--bg-main);
     }
 
+    .billing-frame-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-main);
+    }
+
+    .frame-toolbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
     .billing-frame {
+      flex: 1;
       width: 100%;
       height: 100%;
       border: none;
@@ -297,7 +316,7 @@
 
     .auth-box {
       max-width: 420px;
-      margin: 20px auto;
+      margin: 24px auto;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -332,6 +351,21 @@
       font-size: 12px;
       color: #fbbf24;
       line-height: 1.4;
+    }
+
+    .info-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .mikrotik-view {
@@ -572,7 +606,6 @@
       color: #fbbf24;
     }
 
-    /* PON Selector & ONT Section */
     .pon-tabs {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -707,7 +740,6 @@
   <div id="backdrop" class="backdrop"></div>
   <div id="toast" class="toast"></div>
 
-  <!-- Sidebar Drawer Pojok Kiri Atas -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <div>
@@ -734,7 +766,6 @@
     </div>
   </aside>
 
-  <!-- Topbar -->
   <header class="topbar">
     <div class="top-left">
       <button id="openMenuBtn" class="menu-btn" type="button" aria-label="Buka menu">&#9776;</button>
@@ -749,14 +780,13 @@
     </div>
   </header>
 
-  <!-- Workspace -->
   <div class="workspace">
-    <!-- Mode 1: Billing -->
+    <!-- Login & Fallback Billing -->
     <div id="billingStage" class="billing-stage">
       <div id="billingLoginCard" class="auth-box">
         <div class="brand-title">Masuk Aplikasi Billing</div>
         <div class="perf-sub">
-          Masukkan username dan password untuk masuk ke panel billing &amp; monitoring.
+          Masukkan username dan password untuk membuka aplikasi billing.
         </div>
         <form id="billingLoginForm" style="display:flex; flex-direction:column; gap:10px;">
           <div class="form-field">
@@ -780,6 +810,12 @@
             <button id="openMikrotikFromBilling" class="btn btn-primary btn-sm" type="button">Buka Mikrotik &amp; OLT</button>
             <button id="logoutBillingBtn" class="btn btn-sm" type="button">Keluar</button>
           </div>
+        </div>
+
+        <div id="missingUrlNotice" class="info-banner">
+          <span>
+            <strong>BILLING_APP_URL</strong> belum diisi. Jika aplikasi billing aslinya berada di link/URL terpisah (misalnya Google Apps Script atau halaman billing lain), masukkan link tersebut ke variabel <code>BILLING_APP_URL</code> di dalam kode.
+          </span>
         </div>
 
         <div class="stats-grid">
@@ -825,14 +861,27 @@
       </div>
     </div>
 
-    <iframe
-      id="billingFrame"
-      class="billing-frame hidden"
-      data-src=""
-      title="Aplikasi Billing"
-    ></iframe>
+    <!-- Frame Aplikasi Billing Eksternal -->
+    <div id="billingFrameWrap" class="billing-frame-wrap hidden">
+      <div class="frame-toolbar">
+        <div class="header-actions">
+          <span id="frameUserChip" class="chip-meta">Pengguna: -</span>
+          <span id="frameUrlChip" class="chip-meta">URL: -</span>
+        </div>
+        <div class="header-actions">
+          <a id="openBillingTabLink" class="btn btn-sm" href="#" target="_blank" rel="noopener noreferrer">Buka di Tab Baru</a>
+          <button id="openMikrotikFromFrame" class="btn btn-primary btn-sm" type="button">Buka Mikrotik &amp; OLT</button>
+          <button id="logoutFromFrameBtn" class="btn btn-sm" type="button">Keluar</button>
+        </div>
+      </div>
+      <iframe
+        id="billingFrame"
+        class="billing-frame"
+        title="Aplikasi Billing"
+      ></iframe>
+    </div>
 
-    <!-- Mode 2: Monitoring Mikrotik / PPPoE / Hotspot / OLT (Terpisah per Tab/Menu) -->
+    <!-- Mode 2: Monitoring Mikrotik / PPPoE / Hotspot / OLT -->
     <div id="mikrotikView" class="mikrotik-view hidden">
       <div class="container">
         <div class="section-heading">
@@ -843,7 +892,6 @@
           </div>
         </div>
 
-        <!-- Tab 1: Ringkasan & Performa -->
         <section id="sec-perf">
           <div class="perf-grid">
             <div class="perf-card">
@@ -897,7 +945,6 @@
             </div>
           </div>
 
-          <!-- Grafik Trafik Interface -->
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">Trafik Interface (Kbps / Mbps) — Realtime</div>
@@ -915,7 +962,6 @@
           </div>
         </section>
 
-        <!-- Tab 2: OLT 4 PON & Daftar ONT Pelanggan -->
         <section id="sec-olt" class="panel hidden">
           <div class="stats-grid">
             <div class="stat-card">
@@ -965,7 +1011,6 @@
           </div>
         </section>
 
-        <!-- Tab 3: PPPoE -->
         <section id="sec-pppoe" class="panel hidden">
           <div class="panel-header">
             <div class="panel-title">Daftar PPPoE</div>
@@ -995,7 +1040,6 @@
           </div>
         </section>
 
-        <!-- Tab 4: Hotspot -->
         <section id="sec-hotspot" class="panel hidden">
           <div class="panel-header">
             <div class="panel-title">Daftar Hotspot Aktif</div>
@@ -1028,7 +1072,9 @@
     const SUPABASE_URL = 'https://hvqtzcikaiorkuipwhke.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_oJ-neKKtTtC4NkiTIQPg6g_6UybtyP3';
     const OLT_DEVICE_TYPE = 'Hioso 4 PON (HA7304)';
-    const BILLING_EXTERNAL_URL = '';
+
+    // Isi dengan URL aplikasi billing aslinya (misalnya link Google Apps Script atau halaman web billing lain)
+    const BILLING_APP_URL = '';
     const SESSION_KEY = 'wafa_billing_auth_user';
 
     let currentMode = 'billing';
@@ -1061,6 +1107,11 @@
       }
     }
 
+    function hasValidExternalBillingUrl() {
+      if (!BILLING_APP_URL) return false;
+      return normalizeUrlKey(BILLING_APP_URL) !== normalizeUrlKey(window.location.href);
+    }
+
     function getAuthUser() {
       try {
         return sessionStorage.getItem(SESSION_KEY) || '';
@@ -1079,24 +1130,29 @@
 
     function renderBillingModeView() {
       const stage = document.getElementById('billingStage');
+      const frameWrap = document.getElementById('billingFrameWrap');
       const frame = document.getElementById('billingFrame');
       const loginCard = document.getElementById('billingLoginCard');
       const homeCard = document.getElementById('billingHomeCard');
       const chip = document.getElementById('activeUserChip');
+      const frameUserChip = document.getElementById('frameUserChip');
+      const frameUrlChip = document.getElementById('frameUrlChip');
+      const tabLink = document.getElementById('openBillingTabLink');
 
       const user = getAuthUser();
-      const hasExternalUrl =
-        Boolean(BILLING_EXTERNAL_URL) &&
-        normalizeUrlKey(BILLING_EXTERNAL_URL) !== normalizeUrlKey(window.location.href);
+      const useFrame = Boolean(user) && hasValidExternalBillingUrl();
 
-      if (hasExternalUrl && user) {
+      if (useFrame) {
         stage.classList.add('hidden');
-        frame.classList.remove('hidden');
-        if (frame.getAttribute('src') !== BILLING_EXTERNAL_URL) {
-          frame.setAttribute('src', BILLING_EXTERNAL_URL);
+        frameWrap.classList.remove('hidden');
+        if (frameUserChip) frameUserChip.textContent = `Pengguna: ${user}`;
+        if (frameUrlChip) frameUrlChip.textContent = `URL: ${BILLING_APP_URL}`;
+        if (tabLink) tabLink.href = BILLING_APP_URL;
+        if (frame.getAttribute('src') !== BILLING_APP_URL) {
+          frame.setAttribute('src', BILLING_APP_URL);
         }
       } else {
-        frame.classList.add('hidden');
+        frameWrap.classList.add('hidden');
         frame.removeAttribute('src');
         stage.classList.remove('hidden');
         loginCard.classList.toggle('hidden', Boolean(user));
@@ -1157,7 +1213,7 @@
         renderBillingModeView();
       } else {
         document.getElementById('billingStage').classList.add('hidden');
-        document.getElementById('billingFrame').classList.add('hidden');
+        document.getElementById('billingFrameWrap').classList.add('hidden');
         selectSubSection(subSection);
         loadMonitoring();
       }
@@ -1940,7 +1996,12 @@
       setAuthUser('');
       showToast('Keluar dari sesi');
     });
+    document.getElementById('logoutFromFrameBtn').addEventListener('click', () => {
+      setAuthUser('');
+      showToast('Keluar dari sesi');
+    });
     document.getElementById('openMikrotikFromBilling').addEventListener('click', () => switchMode('mikrotik', 'all'));
+    document.getElementById('openMikrotikFromFrame').addEventListener('click', () => switchMode('mikrotik', 'all'));
     document.getElementById('searchBillCustomer').addEventListener('input', () => renderBillingCustomers());
 
     document.getElementById('backdrop').addEventListener('click', () => toggleMenu(false));
