@@ -759,9 +759,9 @@
       ></iframe>
 
       <div id="frameFallback" class="frame-fallback">
-        <div class="brand-title">Halaman Billing Diblokir / Loop Iframe Dicegah</div>
+        <div class="brand-title">Halaman Billing Tidak Dapat Dimuat di Frame</div>
         <div class="perf-sub" style="max-width: 420px;">
-          Halaman tujuan tidak dapat dimuat di dalam iframe secara langsung. Buka aplikasi billing pada tab terpisah.
+          Buka aplikasi billing pada tab terpisah agar tampilan berjalan penuh.
         </div>
         <a
           class="btn btn-primary"
@@ -1013,14 +1013,18 @@
 
       const targetUrl = frame.getAttribute('data-src') || '';
       const isNestedIframe = window.self !== window.top;
-      const isSelfEmbedding = targetUrl && (
-        normalizeUrlForLoopCheck(window.location.href) === normalizeUrlForLoopCheck(targetUrl) ||
-        window.location.href.toLowerCase().includes('billing-bitlink')
+      const isExactSelfEmbedding = targetUrl && (
+        normalizeUrlForLoopCheck(window.location.href) === normalizeUrlForLoopCheck(targetUrl)
       );
 
-      if (isNestedIframe || isSelfEmbedding) {
+      if (isNestedIframe) {
         frame.removeAttribute('src');
-        if (fallback && !isNestedIframe) fallback.classList.add('show');
+        return;
+      }
+
+      if (isExactSelfEmbedding) {
+        frame.removeAttribute('src');
+        if (fallback) fallback.classList.add('show');
         return;
       }
 
