@@ -28,6 +28,7 @@
 
     html, body {
       height: 100%;
+      min-height: 100dvh;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       background: var(--bg-main);
       color: var(--text);
@@ -37,6 +38,17 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+
+    /* Jika halaman ini sendiri dimuat di dalam iframe, sembunyikan topbar & sidebar ganda */
+    body.in-iframe .topbar,
+    body.in-iframe .sidebar,
+    body.in-iframe .backdrop {
+      display: none !important;
+    }
+
+    body.in-iframe {
+      overflow: auto;
     }
 
     /* Topbar & Menu Pojok Kiri Atas */
@@ -120,6 +132,10 @@
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn:hover {
@@ -166,7 +182,7 @@
       top: 0;
       left: -275px;
       width: 270px;
-      height: 100vh;
+      height: 100dvh;
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
       z-index: 50;
@@ -271,8 +287,17 @@
     /* Area Konten Utama */
     .workspace {
       flex: 1;
+      min-height: 0;
+      height: calc(100dvh - 56px);
       position: relative;
       overflow: hidden;
+    }
+
+    .billing-box {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: var(--bg-main);
     }
 
     .billing-frame {
@@ -281,6 +306,24 @@
       border: none;
       background: #fff;
       display: block;
+    }
+
+    .frame-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 12px;
+      background: var(--bg-main);
+      color: var(--text);
+    }
+
+    .frame-fallback.show {
+      display: flex;
     }
 
     .mikrotik-view {
@@ -653,6 +696,12 @@
   </style>
 </head>
 <body>
+  <script>
+    if (window.self !== window.top) {
+      document.body.classList.add('in-iframe');
+    }
+  </script>
+
   <div id="backdrop" class="backdrop"></div>
   <div id="toast" class="toast"></div>
 
@@ -661,7 +710,7 @@
     <div class="sidebar-header">
       <div>
         <div class="brand-title">Menu Utama</div>
-        <div class="brand-sub">Billing & Jaringan</div>
+        <div class="brand-sub">Billing &amp; Jaringan</div>
       </div>
       <button id="closeMenuBtn" class="close-btn" type="button" aria-label="Tutup menu">&times;</button>
     </div>
@@ -676,10 +725,10 @@
     </button>
 
     <div id="mikrotikSubMenu" class="sub-menu">
-      <button id="sub-all" class="sub-item active" type="button">Ringkasan & Performa</button>
+      <button id="sub-all" class="sub-item active" type="button">Ringkasan &amp; Performa</button>
       <button id="sub-pppoe" class="sub-item" type="button">PPPoE</button>
       <button id="sub-hotspot" class="sub-item" type="button">Hotspot</button>
-      <button id="sub-olt" class="sub-item" type="button">OLT (4 PON & ONT)</button>
+      <button id="sub-olt" class="sub-item" type="button">OLT (4 PON &amp; ONT)</button>
     </div>
   </aside>
 
@@ -701,18 +750,33 @@
   <!-- Workspace -->
   <div class="workspace">
     <!-- Mode 1: Billing -->
-    <iframe
-      id="billingFrame"
-      class="billing-frame"
-      src="https://sutisnasudrajat.github.io/billing-bitlink/"
-      title="Aplikasi Billing"
-    ></iframe>
+    <div id="billingBox" class="billing-box">
+      <iframe
+        id="billingFrame"
+        class="billing-frame"
+        data-src="https://sutisnasudrajat.github.io/billing-bitlink/"
+        title="Aplikasi Billing"
+      ></iframe>
+
+      <div id="frameFallback" class="frame-fallback">
+        <div class="brand-title">Halaman Billing Diblokir / Loop Iframe Dicegah</div>
+        <div class="perf-sub" style="max-width: 420px;">
+          Halaman tujuan tidak dapat dimuat di dalam iframe secara langsung. Buka aplikasi billing pada tab terpisah.
+        </div>
+        <a
+          class="btn btn-primary"
+          href="https://sutisnasudrajat.github.io/billing-bitlink/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Buka Aplikasi Billing</a>
+      </div>
+    </div>
 
     <!-- Mode 2: Monitoring Mikrotik / PPPoE / Hotspot / OLT (Terpisah per Tab/Menu) -->
     <div id="mikrotikView" class="mikrotik-view hidden">
       <div class="container">
         <div class="section-heading">
-          <h2 id="viewTitle">Performa Router & Ringkasan</h2>
+          <h2 id="viewTitle">Performa Router &amp; Ringkasan</h2>
           <div class="header-actions">
             <div id="routerBoardBadge" class="chip-meta">Router: -</div>
             <div id="oltModelBadge" class="chip-meta hidden">OLT: Hioso 4 PON (HA7304)</div>
@@ -932,6 +996,51 @@
     };
     const MAX_POINTS = 40;
 
+    function normalizeUrlForLoopCheck(rawUrl) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        const cleanPath = u.pathname.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') || '/';
+        return `${u.origin.toLowerCase()}${cleanPath.toLowerCase()}`;
+      } catch (_) {
+        return String(rawUrl || '').toLowerCase();
+      }
+    }
+
+    function initBillingFrameSafely() {
+      const frame = document.getElementById('billingFrame');
+      const fallback = document.getElementById('frameFallback');
+      if (!frame) return;
+
+      const targetUrl = frame.getAttribute('data-src') || '';
+      const isNestedIframe = window.self !== window.top;
+      const isSelfEmbedding = targetUrl && (
+        normalizeUrlForLoopCheck(window.location.href) === normalizeUrlForLoopCheck(targetUrl) ||
+        window.location.href.toLowerCase().includes('billing-bitlink')
+      );
+
+      if (isNestedIframe || isSelfEmbedding) {
+        frame.removeAttribute('src');
+        if (fallback && !isNestedIframe) fallback.classList.add('show');
+        return;
+      }
+
+      frame.src = targetUrl;
+
+      frame.addEventListener('load', () => {
+        try {
+          const innerDoc = frame.contentDocument || frame.contentWindow?.document;
+          if (innerDoc) {
+            const topbars = innerDoc.querySelectorAll('.topbar');
+            if (topbars.length > 1) {
+              for (let i = 1; i < topbars.length; i++) {
+                topbars[i].remove();
+              }
+            }
+          }
+        } catch (_) {}
+      });
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -955,7 +1064,7 @@
       document.getElementById('nav-billing').classList.toggle('active', isBilling);
       document.getElementById('nav-mikrotik').classList.toggle('active', !isBilling);
 
-      document.getElementById('billingFrame').classList.toggle('hidden', !isBilling);
+      document.getElementById('billingBox').classList.toggle('hidden', !isBilling);
       document.getElementById('mikrotikView').classList.toggle('hidden', isBilling);
       document.getElementById('mikrotikControls').classList.toggle('hidden', isBilling);
 
@@ -991,7 +1100,6 @@
       document.getElementById('topTitle').textContent = topTitles[currentSection];
       document.getElementById('viewTitle').textContent = titles[currentSection];
 
-      // Pisahkan badge tipe perangkat sesuai tab aktif
       document.getElementById('routerBoardBadge').classList.toggle('hidden', isOltOnly);
       document.getElementById('oltModelBadge').classList.toggle('hidden', !isOltOnly);
 
@@ -999,7 +1107,6 @@
         document.getElementById(`sub-${key}`)?.classList.toggle('active', key === currentSection);
       });
 
-      // Tampilkan HANYA satu tab sesuai pilihan menu
       document.getElementById('sec-perf').classList.toggle('hidden', currentSection !== 'all');
       document.getElementById('sec-pppoe').classList.toggle('hidden', currentSection !== 'pppoe');
       document.getElementById('sec-hotspot').classList.toggle('hidden', currentSection !== 'hotspot');
@@ -1703,6 +1810,8 @@
         }
       }
     }
+
+    initBillingFrameSafely();
 
     document.getElementById('backdrop').addEventListener('click', () => toggleMenu(false));
     document.getElementById('closeMenuBtn').addEventListener('click', () => toggleMenu(false));
