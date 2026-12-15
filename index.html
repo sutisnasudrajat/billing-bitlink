@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Utama - Mikrotik, OLT & Billing</title>
+  <title>Billing & Monitoring - Panel Utama</title>
   <style>
     :root {
       --bg-main: #0b1020;
@@ -50,7 +50,7 @@
       overflow: auto;
     }
 
-    /* Topbar & Menu Pojok Kiri Atas */
+    /* Topbar */
     .topbar {
       height: 56px;
       flex-shrink: 0;
@@ -127,10 +127,10 @@
       color: var(--text);
       font-size: 12px;
       font-weight: 600;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.15s ease, opacity 0.15s ease;
+      transition: background 0.15s ease;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
@@ -295,14 +295,12 @@
     .billing-box {
       width: 100%;
       height: 100%;
-      position: relative;
-      background: var(--bg-main);
       overflow-y: auto;
-      padding: 20px 14px;
+      padding: 16px 14px 48px;
     }
 
-    .billing-card {
-      max-width: 640px;
+    .login-card {
+      max-width: 420px;
       margin: 24px auto;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -313,24 +311,30 @@
       gap: 12px;
     }
 
-    .url-box {
-      background: var(--bg-main);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      color: #cbd5e1;
-      word-break: break-all;
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .notice-warn {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      border-radius: 8px;
-      padding: 10px 12px;
+    .field-label {
       font-size: 12px;
-      line-height: 1.45;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field-input {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .login-error {
+      font-size: 12px;
+      color: #f87171;
     }
 
     .mikrotik-view {
@@ -571,7 +575,6 @@
       color: #fbbf24;
     }
 
-    /* PON Selector & ONT Section */
     .pon-tabs {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -712,18 +715,23 @@
   <div id="backdrop" class="backdrop"></div>
   <div id="toast" class="toast"></div>
 
-  <!-- Sidebar Drawer Pojok Kiri Atas -->
+  <!-- Sidebar Drawer Pojok Kiri Atas: Billing sebagai Menu Utama -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <div>
         <div class="brand-title">Menu Utama</div>
-        <div class="brand-sub">Mikrotik, OLT &amp; Billing</div>
+        <div class="brand-sub">Billing &amp; Monitoring</div>
       </div>
       <button id="closeMenuBtn" class="close-btn" type="button" aria-label="Tutup menu">&times;</button>
     </div>
 
-    <div class="nav-label">Menu</div>
-    <button id="nav-mikrotik" class="nav-item active" type="button">
+    <div class="nav-label">Menu Utama</div>
+    <button id="nav-billing" class="nav-item active" type="button">
+      <span>Billing</span>
+    </button>
+
+    <div class="nav-label">Monitoring Jaringan</div>
+    <button id="nav-mikrotik" class="nav-item" type="button">
       <span>Mikrotik</span>
     </button>
 
@@ -733,10 +741,6 @@
       <button id="sub-hotspot" class="sub-item" type="button">Hotspot</button>
       <button id="sub-olt" class="sub-item" type="button">OLT (4 PON &amp; ONT)</button>
     </div>
-
-    <button id="nav-billing" class="nav-item" type="button">
-      <span>Billing</span>
-    </button>
   </aside>
 
   <!-- Topbar -->
@@ -744,11 +748,11 @@
     <div class="top-left">
       <button id="openMenuBtn" class="menu-btn" type="button" aria-label="Buka menu">&#9776;</button>
       <div>
-        <div id="topTitle" class="brand-title">Monitoring Mikrotik</div>
-        <div id="topSub" class="brand-sub">Memuat data monitoring...</div>
+        <div id="topTitle" class="brand-title">Billing Pelanggan</div>
+        <div id="topSub" class="brand-sub">Menu utama • Buka menu kiri atas untuk Mikrotik &amp; OLT</div>
       </div>
     </div>
-    <div id="mikrotikControls" class="top-right">
+    <div id="mikrotikControls" class="top-right hidden">
       <div id="statusBadge" class="sync-badge">Sync: -</div>
       <button id="refreshBtn" class="btn btn-primary" type="button">Refresh</button>
     </div>
@@ -756,29 +760,80 @@
 
   <!-- Workspace -->
   <div class="workspace">
-    <!-- Mode Billing -->
-    <div id="billingBox" class="billing-box hidden">
-      <div class="billing-card">
-        <div class="brand-title">Aplikasi Billing</div>
-        <div class="perf-sub">
-          Alamat tujuan aplikasi billing:
+    <!-- Mode 1: Billing (Menu Utama) -->
+    <div id="billingBox" class="billing-box">
+      <div id="loginPanel" class="login-card">
+        <div class="brand-title">Masuk Panel Billing</div>
+        <div class="perf-sub">Masukkan kredensial untuk membuka dashboard Billing &amp; Monitoring.</div>
+        <form id="loginForm" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="loginUser">Username</label>
+            <input id="loginUser" class="field-input" type="text" autocomplete="username" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="loginPass">Password</label>
+            <input id="loginPass" class="field-input" type="password" autocomplete="current-password" required />
+          </div>
+          <div id="loginError" class="login-error hidden"></div>
+          <button class="btn btn-primary" type="submit">Masuk</button>
+        </form>
+      </div>
+
+      <div id="billingDashboard" class="container hidden">
+        <div class="section-heading">
+          <h2>Dashboard Billing</h2>
+          <div class="header-actions">
+            <span id="sessionUserBadge" class="chip-meta">Login: -</span>
+            <button id="goMikrotikBtn" class="btn btn-primary btn-sm" type="button">Buka Monitoring Mikrotik</button>
+            <button id="logoutBtn" class="btn btn-sm" type="button">Keluar</button>
+          </div>
         </div>
-        <div id="billingUrlText" class="url-box">-</div>
-        <div id="sameUrlWarning" class="notice-warn hidden">
-          URL tujuan masih sama dengan alamat halaman panel ini. Jika aplikasi billing aslinya berada di URL lain (misalnya link Google Apps Script atau halaman web billing terpisah), isi URL tersebut pada variabel <code>BILLING_APP_URL</code> di dalam kode.
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">PPPoE Aktif</div>
+            <div id="billStatPppoeOn" class="stat-value ok">0</div>
+            <div class="perf-sub">Dari sinkronisasi router</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">PPPoE Offline</div>
+            <div id="billStatPppoeOff" class="stat-value bad">0</div>
+            <div class="perf-sub">Perlu pengecekan jalur</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">ONT Online / Offline</div>
+            <div id="billStatOnt" class="stat-value warn">0 / 0</div>
+            <div class="perf-sub">Hioso 4 PON (HA7304)</div>
+          </div>
         </div>
-        <div>
-          <button
-            id="openBillingAppBtn"
-            class="btn btn-primary"
-            type="button"
-          >Buka Aplikasi Billing</button>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Ringkasan Pelanggan (PPPoE)</div>
+            <input id="searchBillingClient" class="search-input" type="search" placeholder="Cari nama pelanggan / IP / profile..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Pelanggan</th>
+                  <th>Status</th>
+                  <th>IP Address</th>
+                  <th>Profile</th>
+                  <th>Uptime</th>
+                </tr>
+              </thead>
+              <tbody id="billingClientBody">
+                <tr><td colspan="5" class="empty">Memuat data pelanggan...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Mode Monitoring Mikrotik / PPPoE / Hotspot / OLT (Terpisah per Tab/Menu) -->
-    <div id="mikrotikView" class="mikrotik-view">
+    <!-- Mode 2: Monitoring Mikrotik / PPPoE / Hotspot / OLT -->
+    <div id="mikrotikView" class="mikrotik-view hidden">
       <div class="container">
         <div class="section-heading">
           <h2 id="viewTitle">Performa Router &amp; Ringkasan</h2>
@@ -842,7 +897,6 @@
             </div>
           </div>
 
-          <!-- Grafik Trafik Interface -->
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">Trafik Interface (Kbps / Mbps) — Realtime</div>
@@ -877,13 +931,9 @@
             </div>
           </div>
 
-          <!-- Tombol Pilih Per PON (PON 1, PON 2, PON 3, PON 4) -->
           <div id="ponTabs" class="pon-tabs"></div>
-
-          <!-- Detail Port PON Terpilih -->
           <div id="selectedPonCard" class="olt-detail-card"></div>
 
-          <!-- Filter Online / Offline / Semua ONT + Scope PON Terpilih / Semua PON -->
           <div class="ont-subbar">
             <div class="toolbar-group">
               <button id="ontBtnAll" class="btn btn-sm active-filter" type="button">Semua ONT</button>
@@ -977,9 +1027,9 @@
     const SUPABASE_URL = 'https://hvqtzcikaiorkuipwhke.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_oJ-neKKtTtC4NkiTIQPg6g_6UybtyP3';
     const OLT_DEVICE_TYPE = 'Hioso 4 PON (HA7304)';
-    const BILLING_APP_URL = 'https://sutisnasudrajat.github.io/billing-bitlink/';
+    const AUTH_STORAGE_KEY = 'wafa_panel_session_user';
 
-    let currentMode = 'mikrotik';
+    let currentMode = 'billing';
     let currentSection = 'all';
     let latestData = {
       summary: {},
@@ -996,49 +1046,54 @@
     let prevSample = null;
     let currentRates = { rxBps: 0, txBps: 0, hasSample: false };
     let displayRates = { rxBps: 0, txBps: 0 };
-    const rateHistory = {
-      rx: [],
-      tx: []
-    };
+    const rateHistory = { rx: [], tx: [] };
     const MAX_POINTS = 40;
 
-    function normalizeComparableUrl(rawUrl) {
+    function getLoggedInUser() {
       try {
-        const u = new URL(rawUrl, window.location.href);
-        const cleanPath = u.pathname.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') || '/';
-        return `${u.origin.toLowerCase()}${cleanPath.toLowerCase()}`;
+        return sessionStorage.getItem(AUTH_STORAGE_KEY) || '';
       } catch (_) {
-        return String(rawUrl || '').trim().toLowerCase();
+        return '';
       }
     }
 
-    function initBillingLauncher() {
-      const urlText = document.getElementById('billingUrlText');
-      const warnBox = document.getElementById('sameUrlWarning');
-      const btn = document.getElementById('openBillingAppBtn');
+    function setLoggedInUser(username) {
+      try {
+        if (username) sessionStorage.setItem(AUTH_STORAGE_KEY, username);
+        else sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch (_) {}
+      syncLoginView();
+    }
 
-      if (urlText) urlText.textContent = BILLING_APP_URL || '(Belum diatur)';
+    function syncLoginView() {
+      const user = getLoggedInUser();
+      const loginPanel = document.getElementById('loginPanel');
+      const billingDash = document.getElementById('billingDashboard');
+      const badge = document.getElementById('sessionUserBadge');
 
-      const isSameAsCurrentPage = Boolean(BILLING_APP_URL) && (
-        normalizeComparableUrl(BILLING_APP_URL) === normalizeComparableUrl(window.location.href)
-      );
+      const isAuthed = Boolean(user);
+      loginPanel.classList.toggle('hidden', isAuthed);
+      billingDash.classList.toggle('hidden', !isAuthed);
+      if (badge) badge.textContent = `Login: ${user || '-'}`;
+    }
 
-      if (warnBox) {
-        warnBox.classList.toggle('hidden', !isSameAsCurrentPage);
+    function handleLoginSubmit(evt) {
+      evt.preventDefault();
+      const u = (document.getElementById('loginUser').value || '').trim();
+      const p = (document.getElementById('loginPass').value || '').trim();
+      const errEl = document.getElementById('loginError');
+
+      if (!u || !p) {
+        errEl.textContent = 'Username dan password wajib diisi.';
+        errEl.classList.remove('hidden');
+        return;
       }
 
-      if (btn) {
-        btn.addEventListener('click', () => {
-          if (!BILLING_APP_URL) {
-            showToast('URL aplikasi billing belum diisi.');
-            return;
-          }
-          const popup = window.open(BILLING_APP_URL, '_blank', 'noopener,noreferrer');
-          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-            window.location.assign(BILLING_APP_URL);
-          }
-        });
-      }
+      errEl.classList.add('hidden');
+      setLoggedInUser(u);
+      document.getElementById('loginPass').value = '';
+      loadMonitoring();
+      showToast(`Berhasil masuk sebagai ${u}`);
     }
 
     function showToast(msg) {
@@ -1070,7 +1125,9 @@
 
       if (isBilling) {
         document.getElementById('topTitle').textContent = 'Billing Pelanggan';
-        document.getElementById('topSub').textContent = 'Buka aplikasi billing';
+        document.getElementById('topSub').textContent = 'Menu utama • Buka menu kiri atas untuk Mikrotik & OLT';
+        syncLoginView();
+        renderBillingClients();
       } else {
         selectSubSection(subSection);
         loadMonitoring();
@@ -1269,11 +1326,7 @@
         ctx.stroke();
       }
 
-      const maxVal = Math.max(
-        100000,
-        ...rateHistory.rx,
-        ...rateHistory.tx
-      );
+      const maxVal = Math.max(100000, ...rateHistory.rx, ...rateHistory.tx);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '11px system-ui, sans-serif';
@@ -1307,6 +1360,49 @@
       latestData.summary.pppoe_online = pList.filter(i => String(i.status).toLowerCase() === 'online').length;
       latestData.summary.pppoe_offline = pList.filter(i => String(i.status).toLowerCase() !== 'online').length;
       latestData.summary.hotspot_online = hList.length;
+    }
+
+    function renderBillingClients() {
+      syncCountersFromLists();
+      const s = latestData.summary || {};
+      const ports = getNormalizedPonPorts();
+      const allOnts = getAllOntsNormalized(ports);
+      const ontOnline = allOnts.filter(o => o.status === 'online').length;
+      const ontOffline = allOnts.filter(o => o.status === 'offline').length;
+
+      document.getElementById('billStatPppoeOn').textContent = s.pppoe_online ?? 0;
+      document.getElementById('billStatPppoeOff').textContent = s.pppoe_offline ?? 0;
+      document.getElementById('billStatOnt').textContent = `${ontOnline} / ${ontOffline}`;
+
+      const q = (document.getElementById('searchBillingClient')?.value || '').toLowerCase().trim();
+      const body = document.getElementById('billingClientBody');
+      const list = Array.isArray(latestData.pppoe_list) ? latestData.pppoe_list : [];
+
+      const filtered = q
+        ? list.filter(item =>
+            String(item.name || '').toLowerCase().includes(q) ||
+            String(item.ip || '').toLowerCase().includes(q) ||
+            String(item.profile || '').toLowerCase().includes(q)
+          )
+        : list;
+
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">Belum ada data pelanggan PPPoE.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered.map(item => {
+        const isOnline = String(item.status || '').toLowerCase() === 'online';
+        return `
+          <tr>
+            <td>${escapeHtml(item.name)}</td>
+            <td><span class="pill ${isOnline ? 'pill-online' : 'pill-offline'}">${escapeHtml(item.status)}</span></td>
+            <td>${escapeHtml(item.ip)}</td>
+            <td>${escapeHtml(item.profile)}</td>
+            <td>${escapeHtml(item.uptime)}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function renderSummary() {
@@ -1365,7 +1461,6 @@
       drawTrafficChart();
     }
 
-    /* ================= OLT 4 PON & ONT ================= */
     function createEmptyPonPorts() {
       return [
         { pon: 1, enabled: true, temperature: null, voltage: null, tx_bias_ma: null, tx_power_dbm: null, onts: [] },
@@ -1630,7 +1725,6 @@
       }).join('');
     }
 
-    /* ================= PPPoE ================= */
     function setPppoeFilter(mode) {
       pppoeFilter = mode;
       document.getElementById('pppoeBtnAll').classList.toggle('active-filter', mode === 'all');
@@ -1677,7 +1771,6 @@
       }).join('');
     }
 
-    /* ================= HOTSPOT ================= */
     function renderHotspot() {
       const q = (document.getElementById('searchHotspot').value || '').toLowerCase().trim();
       const body = document.getElementById('hotspotBody');
@@ -1706,11 +1799,11 @@
       `).join('');
     }
 
-    /* ================= SUPABASE SYNC & REALTIME ================= */
     function applyRowData(row) {
       if (!row) return;
       latestData = row;
       renderSummary();
+      renderBillingClients();
       renderOlt();
       renderPppoe();
       renderHotspot();
@@ -1792,6 +1885,7 @@
         if (!row) {
           badge.textContent = 'Sync: Row id=1 kosong';
           renderSummary();
+          renderBillingClients();
           renderOlt();
           renderPppoe();
           renderHotspot();
@@ -1802,6 +1896,7 @@
       } catch (err) {
         badge.textContent = 'Sync: Gagal';
         renderSummary();
+        renderBillingClients();
         renderOlt();
         renderPppoe();
         renderHotspot();
@@ -1811,7 +1906,13 @@
       }
     }
 
-    initBillingLauncher();
+    document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      setLoggedInUser('');
+      showToast('Anda telah keluar dari sesi.');
+    });
+    document.getElementById('goMikrotikBtn').addEventListener('click', () => switchMode('mikrotik', 'all'));
+    document.getElementById('searchBillingClient').addEventListener('input', () => renderBillingClients());
 
     document.getElementById('backdrop').addEventListener('click', () => toggleMenu(false));
     document.getElementById('closeMenuBtn').addEventListener('click', () => toggleMenu(false));
@@ -1840,7 +1941,8 @@
 
     document.getElementById('searchHotspot').addEventListener('input', () => renderHotspot());
 
-    switchMode('mikrotik', 'all');
+    switchMode('billing');
+    loadMonitoring();
     subscribeRealtime();
 
     setInterval(stepRealtimeStream, 1000);
