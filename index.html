@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Utama - Billing, Mikrotik & OLT</title>
+  <title>Panel Utama - Mikrotik, OLT & Billing</title>
   <style>
     :root {
       --bg-main: #0b1020;
@@ -40,7 +40,6 @@
       overflow: hidden;
     }
 
-    /* Jika halaman ini sendiri dimuat di dalam iframe, sembunyikan topbar & sidebar ganda */
     body.in-iframe .topbar,
     body.in-iframe .sidebar,
     body.in-iframe .backdrop {
@@ -298,6 +297,20 @@
       height: 100%;
       position: relative;
       background: var(--bg-main);
+      overflow-y: auto;
+      padding: 20px 14px;
+    }
+
+    .billing-card {
+      max-width: 640px;
+      margin: 24px auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .billing-frame {
@@ -306,24 +319,6 @@
       border: none;
       background: #fff;
       display: block;
-    }
-
-    .frame-fallback {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      gap: 12px;
-      background: var(--bg-main);
-      color: var(--text);
-    }
-
-    .frame-fallback.show {
-      display: flex;
     }
 
     .mikrotik-view {
@@ -710,17 +705,13 @@
     <div class="sidebar-header">
       <div>
         <div class="brand-title">Menu Utama</div>
-        <div class="brand-sub">Billing &amp; Jaringan</div>
+        <div class="brand-sub">Mikrotik, OLT &amp; Billing</div>
       </div>
       <button id="closeMenuBtn" class="close-btn" type="button" aria-label="Tutup menu">&times;</button>
     </div>
 
     <div class="nav-label">Menu</div>
-    <button id="nav-billing" class="nav-item active" type="button">
-      <span>Billing</span>
-    </button>
-
-    <button id="nav-mikrotik" class="nav-item" type="button">
+    <button id="nav-mikrotik" class="nav-item active" type="button">
       <span>Mikrotik</span>
     </button>
 
@@ -730,6 +721,10 @@
       <button id="sub-hotspot" class="sub-item" type="button">Hotspot</button>
       <button id="sub-olt" class="sub-item" type="button">OLT (4 PON &amp; ONT)</button>
     </div>
+
+    <button id="nav-billing" class="nav-item" type="button">
+      <span>Billing</span>
+    </button>
   </aside>
 
   <!-- Topbar -->
@@ -737,11 +732,11 @@
     <div class="top-left">
       <button id="openMenuBtn" class="menu-btn" type="button" aria-label="Buka menu">&#9776;</button>
       <div>
-        <div id="topTitle" class="brand-title">Billing Pelanggan</div>
-        <div id="topSub" class="brand-sub">Klik menu pojok kiri atas untuk pindah ke Mikrotik</div>
+        <div id="topTitle" class="brand-title">Monitoring Mikrotik</div>
+        <div id="topSub" class="brand-sub">Memuat data monitoring...</div>
       </div>
     </div>
-    <div id="mikrotikControls" class="top-right hidden">
+    <div id="mikrotikControls" class="top-right">
       <div id="statusBadge" class="sync-badge">Sync: -</div>
       <button id="refreshBtn" class="btn btn-primary" type="button">Refresh</button>
     </div>
@@ -749,31 +744,27 @@
 
   <!-- Workspace -->
   <div class="workspace">
-    <!-- Mode 1: Billing -->
-    <div id="billingBox" class="billing-box">
-      <iframe
-        id="billingFrame"
-        class="billing-frame"
-        data-src="https://sutisnasudrajat.github.io/billing-bitlink/"
-        title="Aplikasi Billing"
-      ></iframe>
-
-      <div id="frameFallback" class="frame-fallback">
-        <div class="brand-title">Halaman Billing Tidak Dapat Dimuat di Frame</div>
-        <div class="perf-sub" style="max-width: 420px;">
-          Buka aplikasi billing pada tab terpisah agar tampilan berjalan penuh.
+    <!-- Mode Billing (Tanpa iframe loop) -->
+    <div id="billingBox" class="billing-box hidden">
+      <div class="billing-card">
+        <div class="brand-title">Aplikasi Billing</div>
+        <div class="perf-sub">
+          Untuk menghindari tampilan menumpuk atau loop iframe, buka aplikasi billing pada tab terpisah.
         </div>
-        <a
-          class="btn btn-primary"
-          href="https://sutisnasudrajat.github.io/billing-bitlink/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >Buka Aplikasi Billing</a>
+        <div>
+          <a
+            id="externalBillingLink"
+            class="btn btn-primary"
+            href="https://sutisnasudrajat.github.io/billing-bitlink/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Buka Aplikasi Billing</a>
+        </div>
       </div>
     </div>
 
-    <!-- Mode 2: Monitoring Mikrotik / PPPoE / Hotspot / OLT (Terpisah per Tab/Menu) -->
-    <div id="mikrotikView" class="mikrotik-view hidden">
+    <!-- Mode Monitoring Mikrotik / PPPoE / Hotspot / OLT (Terpisah per Tab/Menu) -->
+    <div id="mikrotikView" class="mikrotik-view">
       <div class="container">
         <div class="section-heading">
           <h2 id="viewTitle">Performa Router &amp; Ringkasan</h2>
@@ -973,7 +964,7 @@
     const SUPABASE_KEY = 'sb_publishable_oJ-neKKtTtC4NkiTIQPg6g_6UybtyP3';
     const OLT_DEVICE_TYPE = 'Hioso 4 PON (HA7304)';
 
-    let currentMode = 'billing';
+    let currentMode = 'mikrotik';
     let currentSection = 'all';
     let latestData = {
       summary: {},
@@ -996,63 +987,6 @@
     };
     const MAX_POINTS = 40;
 
-    function normalizeUrlForLoopCheck(rawUrl) {
-      try {
-        const u = new URL(rawUrl, window.location.href);
-        const cleanPath = u.pathname.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') || '/';
-        return `${u.origin.toLowerCase()}${cleanPath.toLowerCase()}`;
-      } catch (_) {
-        return String(rawUrl || '').toLowerCase();
-      }
-    }
-
-    function initBillingFrameSafely() {
-      const frame = document.getElementById('billingFrame');
-      const fallback = document.getElementById('frameFallback');
-      if (!frame) return;
-
-      const targetUrl = frame.getAttribute('data-src') || '';
-      const isNestedIframe = window.self !== window.top;
-      const isExactSelfEmbedding = targetUrl && (
-        normalizeUrlForLoopCheck(window.location.href) === normalizeUrlForLoopCheck(targetUrl)
-      );
-
-      if (isNestedIframe) {
-        frame.removeAttribute('src');
-        return;
-      }
-
-      if (isExactSelfEmbedding) {
-        frame.removeAttribute('src');
-        if (fallback) fallback.classList.add('show');
-        return;
-      }
-
-      frame.src = targetUrl;
-
-      frame.addEventListener('load', () => {
-        try {
-          const innerDoc = frame.contentDocument || frame.contentWindow?.document;
-          if (innerDoc) {
-            const topbars = innerDoc.querySelectorAll('.topbar');
-            if (topbars.length > 1) {
-              for (let i = 1; i < topbars.length; i++) {
-                topbars[i].remove();
-              }
-            }
-          }
-        } catch (_) {}
-      });
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
     function toggleMenu(forceState) {
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('backdrop');
@@ -1074,7 +1008,7 @@
 
       if (isBilling) {
         document.getElementById('topTitle').textContent = 'Billing Pelanggan';
-        document.getElementById('topSub').textContent = 'Klik menu pojok kiri atas untuk pindah ke Mikrotik';
+        document.getElementById('topSub').textContent = 'Buka aplikasi billing di tab terpisah';
       } else {
         selectSubSection(subSection);
         loadMonitoring();
@@ -1815,8 +1749,6 @@
       }
     }
 
-    initBillingFrameSafely();
-
     document.getElementById('backdrop').addEventListener('click', () => toggleMenu(false));
     document.getElementById('closeMenuBtn').addEventListener('click', () => toggleMenu(false));
     document.getElementById('openMenuBtn').addEventListener('click', () => toggleMenu());
@@ -1844,7 +1776,7 @@
 
     document.getElementById('searchHotspot').addEventListener('input', () => renderHotspot());
 
-    loadMonitoring();
+    switchMode('mikrotik', 'all');
     subscribeRealtime();
 
     setInterval(stepRealtimeStream, 1000);
