@@ -127,7 +127,7 @@
       color: var(--text);
       font-size: 12px;
       font-weight: 600;
-      padding: 6px 10px;
+      padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.15s ease, opacity 0.15s ease;
@@ -313,12 +313,24 @@
       gap: 12px;
     }
 
-    .billing-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fff;
-      display: block;
+    .url-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+
+    .notice-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
     }
 
     .mikrotik-view {
@@ -744,21 +756,23 @@
 
   <!-- Workspace -->
   <div class="workspace">
-    <!-- Mode Billing (Tanpa iframe loop) -->
+    <!-- Mode Billing -->
     <div id="billingBox" class="billing-box hidden">
       <div class="billing-card">
         <div class="brand-title">Aplikasi Billing</div>
         <div class="perf-sub">
-          Untuk menghindari tampilan menumpuk atau loop iframe, buka aplikasi billing pada tab terpisah.
+          Alamat tujuan aplikasi billing:
+        </div>
+        <div id="billingUrlText" class="url-box">-</div>
+        <div id="sameUrlWarning" class="notice-warn hidden">
+          URL tujuan masih sama dengan alamat halaman panel ini. Jika aplikasi billing aslinya berada di URL lain (misalnya link Google Apps Script atau halaman web billing terpisah), isi URL tersebut pada variabel <code>BILLING_APP_URL</code> di dalam kode.
         </div>
         <div>
-          <a
-            id="externalBillingLink"
+          <button
+            id="openBillingAppBtn"
             class="btn btn-primary"
-            href="https://sutisnasudrajat.github.io/billing-bitlink/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Buka Aplikasi Billing</a>
+            type="button"
+          >Buka Aplikasi Billing</button>
         </div>
       </div>
     </div>
@@ -963,6 +977,7 @@
     const SUPABASE_URL = 'https://hvqtzcikaiorkuipwhke.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_oJ-neKKtTtC4NkiTIQPg6g_6UybtyP3';
     const OLT_DEVICE_TYPE = 'Hioso 4 PON (HA7304)';
+    const BILLING_APP_URL = 'https://sutisnasudrajat.github.io/billing-bitlink/';
 
     let currentMode = 'mikrotik';
     let currentSection = 'all';
@@ -987,6 +1002,53 @@
     };
     const MAX_POINTS = 40;
 
+    function normalizeComparableUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        const cleanPath = u.pathname.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') || '/';
+        return `${u.origin.toLowerCase()}${cleanPath.toLowerCase()}`;
+      } catch (_) {
+        return String(rawUrl || '').trim().toLowerCase();
+      }
+    }
+
+    function initBillingLauncher() {
+      const urlText = document.getElementById('billingUrlText');
+      const warnBox = document.getElementById('sameUrlWarning');
+      const btn = document.getElementById('openBillingAppBtn');
+
+      if (urlText) urlText.textContent = BILLING_APP_URL || '(Belum diatur)';
+
+      const isSameAsCurrentPage = Boolean(BILLING_APP_URL) && (
+        normalizeComparableUrl(BILLING_APP_URL) === normalizeComparableUrl(window.location.href)
+      );
+
+      if (warnBox) {
+        warnBox.classList.toggle('hidden', !isSameAsCurrentPage);
+      }
+
+      if (btn) {
+        btn.addEventListener('click', () => {
+          if (!BILLING_APP_URL) {
+            showToast('URL aplikasi billing belum diisi.');
+            return;
+          }
+          const popup = window.open(BILLING_APP_URL, '_blank', 'noopener,noreferrer');
+          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+            window.location.assign(BILLING_APP_URL);
+          }
+        });
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
     function toggleMenu(forceState) {
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('backdrop');
@@ -1008,7 +1070,7 @@
 
       if (isBilling) {
         document.getElementById('topTitle').textContent = 'Billing Pelanggan';
-        document.getElementById('topSub').textContent = 'Buka aplikasi billing di tab terpisah';
+        document.getElementById('topSub').textContent = 'Buka aplikasi billing';
       } else {
         selectSubSection(subSection);
         loadMonitoring();
@@ -1748,6 +1810,8 @@
         }
       }
     }
+
+    initBillingLauncher();
 
     document.getElementById('backdrop').addEventListener('click', () => toggleMenu(false));
     document.getElementById('closeMenuBtn').addEventListener('click', () => toggleMenu(false));
