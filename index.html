@@ -836,6 +836,7 @@
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
+          <input type="search" id="olt-search" oninput="renderOltOnus()" placeholder="Cari nama / MAC / PON..." class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-blue-500" />
           <select id="olt-pon-filter" onchange="renderOltOnus()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
             <option value="all">Semua PON</option>
             <option value="1">PON 1</option>
@@ -4582,6 +4583,7 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     function renderOltOnus() {
       const tbody = document.getElementById('olt-onu-tbody');
       if (!tbody) return;
+      const q = (document.getElementById('olt-search')?.value || '').trim().toLowerCase();
       const ponFilter = document.getElementById('olt-pon-filter')?.value || 'all';
       const stFilter = document.getElementById('olt-status-filter')?.value || 'all';
       const ponScoped = monitoringState.onus.filter(o => ponFilter === 'all' || String(o.pon_port) === ponFilter);
@@ -4603,9 +4605,13 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       const rows = ponScoped.filter(o => {
         const st = String(o.onu_state || '').toLowerCase();
         const rx = Number(o.rx_power_dbm);
-        if (stFilter === 'bad_signal') return !Number.isNaN(rx) && rx < -25;
-        if (stFilter !== 'all' && !st.includes(stFilter)) return false;
-        return true;
+        if (stFilter === 'bad_signal' && (Number.isNaN(rx) || rx >= -25)) return false;
+        if (stFilter !== 'all' && stFilter !== 'bad_signal' && !st.includes(stFilter)) return false;
+        if (!q) return true;
+        const ponLabel = `pon ${o.pon_port ?? ''}/${o.onu_index ?? ''}`.toLowerCase();
+        return String(o.olt_onu_name || '').toLowerCase().includes(q)
+          || String(o.mac_address || '').toLowerCase().includes(q)
+          || ponLabel.includes(q);
       });
 
       rows.sort((a, b) => {
