@@ -10,6 +10,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- SheetJS (XLSX) untuk baca/tulis file Excel (.xlsx / .xls) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js untuk grafik trafik realtime -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -356,7 +358,7 @@
 
     <!-- Navigation Tabs -->
     <div id="sticky-nav-tabs" class="sticky top-16 z-20 bg-slate-50 pt-2 pb-2 -mx-3 px-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-3 sm:inline-flex gap-1 w-full sm:w-auto">
+      <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-3 sm:inline-flex sm:flex-wrap gap-1 w-full sm:w-auto">
         <button onclick="switchTab('billing')" id="tab-btn-billing" class="px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-blue-600 text-white shadow-sm cursor-pointer text-center leading-tight">
           <i class="fa-solid fa-file-invoice-dollar"></i>
           <span>Tagihan Pelanggan</span>
@@ -368,6 +370,14 @@
         <button onclick="switchTab('settings')" id="tab-btn-settings" class="px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer text-center leading-tight">
           <i class="fa-solid fa-sliders"></i>
           <span>Pengaturan & Cloud</span>
+        </button>
+        <button onclick="switchTab('mikrotik')" id="tab-btn-mikrotik" class="px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer text-center leading-tight">
+          <i class="fa-solid fa-server"></i>
+          <span>MikroTik RB5009</span>
+        </button>
+        <button onclick="switchTab('olt')" id="tab-btn-olt" class="px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer text-center leading-tight">
+          <i class="fa-solid fa-network-wired"></i>
+          <span>OLT HA7304</span>
         </button>
       </div>
     </div>
@@ -673,6 +683,196 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 4: MONITORING MIKROTIK (RB5009) - READ ONLY -->
+    <section id="view-mikrotik" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-semibold text-slate-900">Monitoring MikroTik RB5009</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Read-Only</span>
+            <span id="mt-live-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Realtime (Live)
+            </span>
+          </div>
+          <p id="mt-last-sync" class="text-xs text-slate-500 mt-0.5">Menunggu sinkronisasi data dari Supabase...</p>
+        </div>
+        <button onclick="loadMonitoringData(true)" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl cursor-pointer">
+          <i id="mt-sync-icon" class="fa-solid fa-rotate"></i>
+          <span>Refresh Monitoring</span>
+        </button>
+      </div>
+
+      <!-- Ringkasan System -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-[11px] uppercase text-slate-400 font-medium">Uptime / Status</p>
+          <p id="mt-uptime" class="text-sm sm:text-base font-bold text-slate-900 mt-1">-</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-[11px] uppercase text-slate-400 font-medium">CPU / Suhu</p>
+          <p id="mt-cpu-temp" class="text-sm sm:text-base font-bold text-slate-900 mt-1">-</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-[11px] uppercase text-slate-400 font-medium">Memori</p>
+          <p id="mt-memory" class="text-sm sm:text-base font-bold text-slate-900 mt-1">-</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-[11px] uppercase text-slate-400 font-medium">PPPoE Online / Offline</p>
+          <div id="mt-pppoe-count" class="text-sm sm:text-base font-bold text-slate-900 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span class="text-emerald-600">0 On</span>
+            <span class="text-slate-300">/</span>
+            <span class="text-rose-600">0 Off</span>
+          </div>
+          <p id="mt-pppoe-sub" class="text-[11px] text-slate-500 mt-0.5">Total: 0 • Disabled: 0</p>
+        </div>
+      </div>
+
+      <!-- Trafik & Grafik Realtime per Interface (SATU KARTU LENGKAP) -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h4 class="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-area text-blue-600"></i>
+            <span>Grafik Trafik Realtime (Rx / Tx)</span>
+          </h4>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="mt-if-sync" class="text-[11px] text-slate-400">-</span>
+            <div class="flex items-center gap-1.5">
+              <label for="mt-chart-if-select" class="text-[11px] text-slate-500">Pilih ETH:</label>
+              <select id="mt-chart-if-select" onchange="updateTrafficChart()" class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-blue-500">
+                <option value="all">Semua (Total)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Realtime ETH Terpilih -->
+        <div id="mt-selected-if-summary" class="grid grid-cols-3 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[10px] text-slate-500 uppercase">Status Link</div>
+            <div id="mt-sel-status" class="font-semibold text-slate-700 mt-0.5">-</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/70">
+            <div class="text-[10px] text-blue-600 uppercase">Rx (Download)</div>
+            <div id="mt-sel-rx" class="font-mono font-bold text-blue-700 mt-0.5">0 bps</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+            <div class="text-[10px] text-emerald-600 uppercase">Tx (Upload)</div>
+            <div id="mt-sel-tx" class="font-mono font-bold text-emerald-700 mt-0.5">0 bps</div>
+          </div>
+        </div>
+
+        <!-- Grafik -->
+        <div class="relative h-56 sm:h-64 w-full">
+          <canvas id="mt-traffic-chart"></canvas>
+          <div id="mt-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 bg-white/85 rounded-xl border border-dashed border-slate-200">
+            Belum ada data trafik di tabel mikrotik_interface_rates.
+          </div>
+        </div>
+
+
+      </div>
+
+      <!-- Ping Monitor -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5">
+        <h4 class="font-semibold text-sm text-slate-900 flex items-center gap-1.5">
+          <i class="fa-solid fa-signal text-blue-600"></i>
+          <span>Ping Monitor</span>
+        </h4>
+        <div id="mt-ping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          <div class="text-slate-400">Belum ada data ping.</div>
+        </div>
+      </div>
+
+      <!-- Tabel PPPoE (Secret + Active) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-2 justify-between items-stretch sm:items-center">
+          <h4 class="font-semibold text-sm text-slate-900">Daftar PPPoE (Secret + Active)</h4>
+          <div class="flex flex-wrap gap-2">
+            <input type="search" id="mt-pppoe-search" oninput="renderMikrotikPppoe()" placeholder="Cari username / IP / MAC..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-blue-500" />
+            <select id="mt-pppoe-filter" onchange="renderMikrotikPppoe()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+              <option value="all">Semua</option>
+              <option value="online">Online</option>
+              <option value="offline">Offline</option>
+              <option value="disabled">Disabled / Isolir</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll max-h-[28rem]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Username</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Profile</th>
+                <th class="py-2.5 px-3">IP Address</th>
+                <th class="py-2.5 px-3">MAC / Caller ID</th>
+                <th class="py-2.5 px-3">Uptime / Last Seen</th>
+              </tr>
+            </thead>
+            <tbody id="mt-pppoe-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MONITORING OLT (HIOSO HA7304) - READ ONLY -->
+    <section id="view-olt" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-semibold text-slate-900">Monitoring OLT Hioso HA7304 (4-PON)</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Read-Only</span>
+          </div>
+          <p id="olt-last-sync" class="text-xs text-slate-500 mt-0.5">Menunggu sinkronisasi data dari Supabase...</p>
+          <div id="olt-summary-badges" class="flex flex-wrap items-center gap-2 mt-2 text-xs">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium border border-slate-200">Total: <span id="olt-count-total" class="font-bold">0</span></span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">Online: <span id="olt-count-online" class="font-bold">0</span></span>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-medium border border-rose-200">Offline: <span id="olt-count-offline" class="font-bold">0</span></span>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="olt-pon-filter" onchange="renderOltOnus()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="all">Semua PON</option>
+            <option value="1">PON 1</option>
+            <option value="2">PON 2</option>
+            <option value="3">PON 3</option>
+            <option value="4">PON 4</option>
+          </select>
+          <select id="olt-status-filter" onchange="renderOltOnus()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+            <option value="all">Semua Status</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+            <option value="los">LOS</option>
+            <option value="dying_gasp">Dying Gasp</option>
+            <option value="bad_signal">Redaman Jelek (&lt; -25 dBm)</option>
+          </select>
+          <button onclick="loadMonitoringData(true)" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl cursor-pointer">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scroll max-h-[30rem]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">PON / LLID</th>
+                <th class="py-2.5 px-3">Nama / Label</th>
+                <th class="py-2.5 px-3">MAC / Serial</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Rx (dBm)</th>
+                <th class="py-2.5 px-3 text-right">Tx (dBm)</th>
+              </tr>
+            </thead>
+            <tbody id="olt-onu-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1821,7 +2021,10 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
     // 4. NAVIGASI TAB & RINGKASAN STATISTIK
     // ==========================================
     function switchTab(tabName) {
-      const tabs = ['billing', 'cashflow', 'settings'];
+      const tabs = ['billing', 'cashflow', 'settings', 'mikrotik', 'olt'];
+      if (tabName === 'mikrotik' || tabName === 'olt') {
+        loadMonitoringData(false);
+      }
       tabs.forEach((t) => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
@@ -3924,6 +4127,502 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         }
       }, 20000);
     });
+
+    // ==========================================
+    // 11. ADD-ON MONITORING (RB5009 & OLT HA7304)
+    // ==========================================
+    let monitoringState = {
+      snapshot: null,
+      pppoe: [],
+      pings: [],
+      ifRates: [],
+      ifRatesHistory: [],
+      onus: []
+    };
+    let trafficChartInstance = null;
+    let monitoringTimer = null;
+    let isMonitoringLoading = false;
+
+    function formatUptimeSec(sec) {
+      if (sec == null || Number.isNaN(Number(sec))) return '-';
+      let s = Math.floor(Number(sec));
+      const d = Math.floor(s / 86400);
+      s %= 86400;
+      const h = Math.floor(s / 3600);
+      s %= 3600;
+      const m = Math.floor(s / 60);
+      const parts = [];
+      if (d > 0) parts.push(`${d}h`);
+      if (h > 0 || d > 0) parts.push(`${h}j`);
+      parts.push(`${m}m`);
+      return parts.join(' ');
+    }
+
+    function formatBps(bps) {
+      const val = Number(bps);
+      if (bps == null || Number.isNaN(val)) return '-';
+      if (val >= 1e9) return `${(val / 1e9).toFixed(2)} Gbps`;
+      if (val >= 1e6) return `${(val / 1e6).toFixed(2)} Mbps`;
+      if (val >= 1e3) return `${(val / 1e3).toFixed(1)} Kbps`;
+      return `${Math.round(val)} bps`;
+    }
+
+    let monitoringRealtimeChannel = null;
+
+    function startMonitoringAutoRefresh() {
+      stopMonitoringAutoRefresh();
+
+      // 1. Realtime WebSocket dari Supabase (langsung update begitu ada INSERT/UPDATE)
+      if (supabaseClient && !monitoringRealtimeChannel) {
+        monitoringRealtimeChannel = supabaseClient
+          .channel('mikrotik-realtime-monitor')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'mikrotik_snapshots' },
+            () => loadMonitoringData(false)
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'mikrotik_interface_rates' },
+            () => loadMonitoringData(false)
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'mikrotik_pppoe_peers' },
+            () => loadMonitoringData(false)
+          )
+          .subscribe();
+      }
+
+      // 2. Fallback polling 1 detik jika WebSocket terputus / tabel belum diaktifkan Realtime
+      monitoringTimer = setInterval(() => {
+        if (document.hidden) return;
+        const mtVisible = !document.getElementById('view-mikrotik')?.classList.contains('hidden');
+        const oltVisible = !document.getElementById('view-olt')?.classList.contains('hidden');
+        if (mtVisible || oltVisible) {
+          loadMonitoringData(false);
+        }
+      }, 1000);
+    }
+
+    function stopMonitoringAutoRefresh() {
+      if (monitoringTimer) {
+        clearInterval(monitoringTimer);
+        monitoringTimer = null;
+      }
+      if (monitoringRealtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(monitoringRealtimeChannel);
+        monitoringRealtimeChannel = null;
+      }
+    }
+
+    async function loadMonitoringData(showNotif = false) {
+      if (!supabaseClient || isMonitoringLoading) return;
+      isMonitoringLoading = true;
+      const icon = document.getElementById('mt-sync-icon');
+      if (icon) icon.classList.add('fa-spin');
+      try {
+        const [snapRes, pppRes, pingRes, ifRes, onuRes] = await Promise.all([
+          supabaseClient.from('mikrotik_snapshots').select('*').order('recorded_at', { ascending: false }).limit(1).maybeSingle(),
+          supabaseClient.from('mikrotik_pppoe_peers').select('*').order('username', { ascending: true }),
+          supabaseClient.from('mikrotik_ping_checks').select('*').order('recorded_at', { ascending: false }).limit(30),
+          supabaseClient.from('mikrotik_interface_rates').select('*').order('id', { ascending: false }).limit(300),
+          supabaseClient.from('olt_onu_status').select('*').order('pon_port', { ascending: true }).order('onu_index', { ascending: true })
+        ]);
+
+        if (snapRes.error) console.warn('Snapshot error:', snapRes.error);
+        if (pppRes.error) console.warn('PPPoE error:', pppRes.error);
+        if (pingRes.error) console.warn('Ping error:', pingRes.error);
+        if (ifRes.error) console.warn('Interface rates error:', ifRes.error);
+        if (onuRes.error) console.warn('OLT error:', onuRes.error);
+
+        monitoringState.snapshot = snapRes.data || null;
+        monitoringState.pppoe = pppRes.data || [];
+        // Deduplikasi per target (ambil data terbaru saja, maksimal 6 kotak)
+        const latestPingMap = new Map();
+        (pingRes.data || []).forEach(row => {
+          const key = String(row.target || '').trim();
+          if (key && !latestPingMap.has(key)) {
+            latestPingMap.set(key, row);
+          }
+        });
+        monitoringState.pings = Array.from(latestPingMap.values()).slice(0, 6);
+        monitoringState.onus = onuRes.data || [];
+
+        // Deduplikasi per nama interface (ambil data terbaru per interface_name)
+        const latestIfMap = new Map();
+        (ifRes.data || []).forEach(row => {
+          const key = String(row.interface_name || '').trim();
+          if (key && !latestIfMap.has(key)) {
+            latestIfMap.set(key, row);
+          }
+        });
+        monitoringState.ifRatesHistory = (ifRes.data || []).slice().reverse();
+        monitoringState.ifRates = Array.from(latestIfMap.values())
+          .sort((a, b) => String(a.interface_name || '').localeCompare(String(b.interface_name || ''), undefined, { numeric: true }));
+
+        populateTrafficChartSelect();
+        renderMikrotikSummary();
+        renderMikrotikInterfaces();
+        updateTrafficChart();
+        renderMikrotikPppoe();
+        renderOltOnus();
+        if (showNotif) showToast('Data monitoring RB5009 & OLT diperbarui!');
+      } catch (err) {
+        console.warn('Gagal memuat monitoring:', err);
+        if (showNotif) showToast('Gagal memuat monitoring: ' + (err.message || ''), true);
+      } finally {
+        isMonitoringLoading = false;
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    function renderMikrotikSummary() {
+      const s = monitoringState.snapshot;
+      const syncEl = document.getElementById('mt-last-sync');
+      if (syncEl) {
+        syncEl.textContent = s?.recorded_at
+          ? `Update terakhir: ${new Date(s.recorded_at).toLocaleString('id-ID')}`
+          : 'Belum ada snapshot RB5009.';
+      }
+      const uptimeEl = document.getElementById('mt-uptime');
+      const cpuTempEl = document.getElementById('mt-cpu-temp');
+      const memEl = document.getElementById('mt-memory');
+      const countEl = document.getElementById('mt-pppoe-count');
+      const subEl = document.getElementById('mt-pppoe-sub');
+
+      if (uptimeEl) uptimeEl.textContent = s?.uptime_sec != null ? formatUptimeSec(s.uptime_sec) : '-';
+      if (cpuTempEl) {
+        const cpu = s?.cpu_total_pct != null ? `${Number(s.cpu_total_pct).toFixed(0)}%` : '-';
+        const temp = s?.temp_c != null ? `${s.temp_c}°C` : '-';
+        cpuTempEl.textContent = s ? `${cpu} / ${temp}` : '-';
+      }
+      if (memEl) {
+        if (s?.mem_used_bytes != null && s?.mem_total_bytes) {
+          const pct = Math.round((Number(s.mem_used_bytes) / Number(s.mem_total_bytes)) * 100);
+          const usedMb = Math.round(Number(s.mem_used_bytes) / (1024 * 1024));
+          const totalMb = Math.round(Number(s.mem_total_bytes) / (1024 * 1024));
+          memEl.textContent = `${pct}% (${usedMb}/${totalMb} MB)`;
+        } else {
+          memEl.textContent = '-';
+        }
+      }
+
+      const total = monitoringState.pppoe.length;
+      const online = monitoringState.pppoe.filter(p => Boolean(p.is_online)).length;
+      const disabled = monitoringState.pppoe.filter(p => Boolean(p.is_disabled)).length;
+      const offline = Math.max(0, total - online);
+
+      if (countEl) {
+        countEl.innerHTML = `<span class="text-emerald-600">${online} Online</span> <span class="text-slate-300">/</span> <span class="text-rose-600">${offline} Offline</span>`;
+      }
+      if (subEl) {
+        subEl.textContent = `Total: ${total} • Disabled: ${disabled}`;
+      }
+
+      const pingGrid = document.getElementById('mt-ping-grid');
+      if (!pingGrid) return;
+      if (monitoringState.pings.length === 0) {
+        pingGrid.innerHTML = '<div class="text-slate-400">Belum ada data ping.</div>';
+        return;
+      }
+      const PING_LABELS = {
+        '10.198.220.1': 'Gateway VPS',
+        '192.168.10.2': 'MikroTik (ether1-LINK)',
+        '192.168.10.1': 'Gateway ISP (ether1-LINK)',
+        '192.168.20.254': 'OLT Hioso HA7304',
+        '8.8.8.8': 'DNS Google',
+        '1.1.1.1': 'DNS Cloudflare'
+      };
+      pingGrid.innerHTML = monitoringState.pings.map(p => {
+        const ok = Boolean(p.is_up) || Number(p.packet_loss_pct) === 0;
+        const rtt = p.rtt_ms != null ? Number(p.rtt_ms).toFixed(1) : '-';
+        const loss = p.packet_loss_pct != null ? Number(p.packet_loss_pct).toFixed(0) : '-';
+        const targetIp = String(p.target || '').trim();
+        const label = PING_LABELS[targetIp] || '';
+        return `
+          <div class="p-2.5 rounded-xl border ${ok ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
+            <div class="font-mono font-semibold text-slate-800">${escapeHTML(p.target || '-')}${label ? ` <span class="text-[11px] font-sans font-medium text-slate-600">(${escapeHTML(label)})</span>` : ''}</div>
+            <div class="text-[11px] ${ok ? 'text-emerald-700' : 'text-rose-700'}">
+              ${rtt} ms • Loss ${loss}%
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function populateTrafficChartSelect() {
+      const sel = document.getElementById('mt-chart-if-select');
+      if (!sel) return;
+      const currentVal = sel.value || 'all';
+      const names = monitoringState.ifRates.map(r => String(r.interface_name || '').trim()).filter(Boolean);
+      const options = ['<option value="all">Semua (Total)</option>']
+        .concat(names.map(n => `<option value="${escapeAttr(n)}">${escapeHTML(n)}</option>`));
+      sel.innerHTML = options.join('');
+      if (currentVal === 'all' || names.includes(currentVal)) {
+        sel.value = currentVal;
+      } else {
+        sel.value = 'all';
+      }
+    }
+
+    function updateTrafficChart() {
+      const canvas = document.getElementById('mt-traffic-chart');
+      const emptyEl = document.getElementById('mt-chart-empty');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const selectedIf = document.getElementById('mt-chart-if-select')?.value || 'all';
+      const history = monitoringState.ifRatesHistory || [];
+
+      // Update ringkasan realtime (Status / Rx / Tx) sesuai ETH yang dipilih
+      const selStatusEl = document.getElementById('mt-sel-status');
+      const selRxEl = document.getElementById('mt-sel-rx');
+      const selTxEl = document.getElementById('mt-sel-tx');
+      if (selectedIf === 'all') {
+        const totalRx = (monitoringState.ifRates || []).reduce((s, r) => s + Number(r.rx_bps || 0), 0);
+        const totalTx = (monitoringState.ifRates || []).reduce((s, r) => s + Number(r.tx_bps || 0), 0);
+        const upCount = (monitoringState.ifRates || []).filter(r => Boolean(r.link_up ?? r.is_up ?? r.running ?? true)).length;
+        if (selStatusEl) selStatusEl.textContent = (monitoringState.ifRates || []).length ? `${upCount}/${monitoringState.ifRates.length} UP` : '-';
+        if (selRxEl) selRxEl.textContent = formatBps(totalRx);
+        if (selTxEl) selTxEl.textContent = formatBps(totalTx);
+      } else {
+        const row = (monitoringState.ifRates || []).find(r => String(r.interface_name || '').trim() === selectedIf);
+        const isUp = row ? Boolean(row.link_up ?? row.is_up ?? row.running ?? true) : false;
+        if (selStatusEl) selStatusEl.innerHTML = row
+          ? (isUp ? '<span class="text-emerald-600">UP</span>' : '<span class="text-rose-600">DOWN</span>')
+          : '-';
+        if (selRxEl) selRxEl.textContent = row ? formatBps(row.rx_bps) : '-';
+        if (selTxEl) selTxEl.textContent = row ? formatBps(row.tx_bps) : '-';
+      }
+
+      if (history.length === 0) {
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (trafficChartInstance) {
+          trafficChartInstance.data.labels = [];
+          trafficChartInstance.data.datasets[0].data = [];
+          trafficChartInstance.data.datasets[1].data = [];
+          trafficChartInstance.update('none');
+        }
+        return;
+      }
+      if (emptyEl) emptyEl.classList.add('hidden');
+
+      let labels = [];
+      let rxMbps = [];
+      let txMbps = [];
+
+      if (selectedIf === 'all') {
+        const grouped = new Map();
+        history.forEach(r => {
+          const ts = r.recorded_at || r.created_at || r.id;
+          const label = (r.recorded_at || r.created_at)
+            ? new Date(r.recorded_at || r.created_at).toLocaleTimeString('id-ID', { hour12: false })
+            : `#${r.id}`;
+          if (!grouped.has(label)) grouped.set(label, { rx: 0, tx: 0 });
+          const cur = grouped.get(label);
+          cur.rx += Number(r.rx_bps || 0);
+          cur.tx += Number(r.tx_bps || 0);
+        });
+        labels = Array.from(grouped.keys()).slice(-24);
+        rxMbps = labels.map(k => Number((grouped.get(k).rx / 1e6).toFixed(2)));
+        txMbps = labels.map(k => Number((grouped.get(k).tx / 1e6).toFixed(2)));
+      } else {
+        const filtered = history.filter(r => String(r.interface_name || '').trim() === selectedIf).slice(-24);
+        labels = filtered.map(r =>
+          (r.recorded_at || r.created_at)
+            ? new Date(r.recorded_at || r.created_at).toLocaleTimeString('id-ID', { hour12: false })
+            : `#${r.id}`
+        );
+        rxMbps = filtered.map(r => Number((Number(r.rx_bps || 0) / 1e6).toFixed(2)));
+        txMbps = filtered.map(r => Number((Number(r.tx_bps || 0) / 1e6).toFixed(2)));
+      }
+
+      if (!trafficChartInstance) {
+        trafficChartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Rx Download (Mbps)',
+                data: rxMbps,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 2
+              },
+              {
+                label: 'Tx Upload (Mbps)',
+                data: txMbps,
+                borderColor: '#059669',
+                backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'Mbps', font: { size: 11 } },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 10 } }
+              }
+            },
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+            }
+          }
+        });
+      } else {
+        trafficChartInstance.data.labels = labels;
+        trafficChartInstance.data.datasets[0].data = rxMbps;
+        trafficChartInstance.data.datasets[1].data = txMbps;
+        trafficChartInstance.update('none');
+      }
+    }
+
+    function selectInterfaceChart(ifName) {
+      const sel = document.getElementById('mt-chart-if-select');
+      if (!sel || !ifName) return;
+      sel.value = ifName;
+      updateTrafficChart();
+    }
+
+    function renderMikrotikInterfaces() {
+      const tbody = document.getElementById('mt-if-tbody');
+      const syncEl = document.getElementById('mt-if-sync');
+      if (!tbody) return;
+      const rows = monitoringState.ifRates || [];
+      if (syncEl) syncEl.textContent = rows.length ? `${rows.length} interface terbaca` : 'Tabel kosong';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada data trafik di tabel mikrotik_interface_rates.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const isUp = Boolean(r.link_up ?? r.is_up ?? r.running ?? true);
+        const badge = isUp
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">UP</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">DOWN</span>';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-semibold text-slate-800">${escapeHTML(r.interface_name || '-')}</td>
+            <td class="py-2 px-3">${badge}</td>
+            <td class="py-2 px-3 text-right font-mono font-semibold text-blue-600">${formatBps(r.rx_bps)}</td>
+            <td class="py-2 px-3 text-right font-mono font-semibold text-emerald-600">${formatBps(r.tx_bps)}</td>
+            <td class="py-2 px-3 text-right">
+              <button onclick="selectInterfaceChart('${escapeAttr(r.interface_name || '')}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-medium cursor-pointer transition">
+                Lihat
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderMikrotikPppoe() {
+      const tbody = document.getElementById('mt-pppoe-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('mt-pppoe-search')?.value || '').trim().toLowerCase();
+      const f = document.getElementById('mt-pppoe-filter')?.value || 'all';
+
+      const rows = monitoringState.pppoe.filter(p => {
+        const isOnline = Boolean(p.is_online);
+        const isDisabled = Boolean(p.is_disabled);
+        if (f === 'online' && !isOnline) return false;
+        if (f === 'offline' && isOnline) return false;
+        if (f === 'disabled' && !isDisabled) return false;
+        if (!q) return true;
+        return String(p.username || '').toLowerCase().includes(q)
+          || String(p.ip_address || '').toLowerCase().includes(q)
+          || String(p.caller_id || '').toLowerCase().includes(q);
+      });
+
+      tbody.innerHTML = rows.length ? rows.map(p => {
+        const isOnline = Boolean(p.is_online);
+        const isDisabled = Boolean(p.is_disabled);
+        const badge = isDisabled
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Disabled</span>'
+          : (isOnline
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Online</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">Offline</span>');
+        const lastSeen = p.uptime || (p.last_seen_at ? new Date(p.last_seen_at).toLocaleString('id-ID') : '-');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-semibold text-slate-800">${escapeHTML(p.username || '-')}</td>
+            <td class="py-2 px-3">${badge}</td>
+            <td class="py-2 px-3">${escapeHTML(p.profile || '-')}</td>
+            <td class="py-2 px-3 font-mono">${escapeHTML(p.ip_address || '-')}</td>
+            <td class="py-2 px-3 font-mono text-slate-500">${escapeHTML(p.caller_id || '-')}</td>
+            <td class="py-2 px-3 text-slate-600">${escapeHTML(lastSeen)}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada data PPPoE cocok.</td></tr>';
+    }
+
+    function renderOltOnus() {
+      const tbody = document.getElementById('olt-onu-tbody');
+      if (!tbody) return;
+      const ponFilter = document.getElementById('olt-pon-filter')?.value || 'all';
+      const stFilter = document.getElementById('olt-status-filter')?.value || 'all';
+      const ponScoped = monitoringState.onus.filter(o => ponFilter === 'all' || String(o.pon_port) === ponFilter);
+      const onlineCount = ponScoped.filter(o => String(o.onu_state || '').toLowerCase().includes('online')).length;
+      const offlineCount = Math.max(0, ponScoped.length - onlineCount);
+
+      const syncEl = document.getElementById('olt-last-sync');
+      if (syncEl) {
+        const label = ponFilter === 'all' ? 'Semua PON' : `PON ${ponFilter}`;
+        syncEl.textContent = `${label} • Total: ${ponScoped.length} • Online: ${onlineCount} • Offline: ${offlineCount}`;
+      }
+      const totalEl = document.getElementById('olt-count-total');
+      const onEl = document.getElementById('olt-count-online');
+      const offEl = document.getElementById('olt-count-offline');
+      if (totalEl) totalEl.textContent = String(ponScoped.length);
+      if (onEl) onEl.textContent = String(onlineCount);
+      if (offEl) offEl.textContent = String(offlineCount);
+
+      const rows = ponScoped.filter(o => {
+        const st = String(o.onu_state || '').toLowerCase();
+        const rx = Number(o.rx_power_dbm);
+        if (stFilter === 'bad_signal') return !Number.isNaN(rx) && rx < -25;
+        if (stFilter !== 'all' && !st.includes(stFilter)) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        const ponDiff = (Number(a.pon_port) || 0) - (Number(b.pon_port) || 0);
+        if (ponDiff !== 0) return ponDiff;
+        return (Number(a.onu_index) || 0) - (Number(b.onu_index) || 0);
+      });
+
+      tbody.innerHTML = rows.length ? rows.map(o => {
+        const rx = o.rx_power_dbm != null ? Number(o.rx_power_dbm) : null;
+        const rxColor = rx == null ? 'text-slate-400' : (rx < -27 ? 'text-rose-600 font-bold' : (rx < -25 ? 'text-amber-600 font-semibold' : 'text-emerald-600 font-semibold'));
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono">PON ${escapeHTML(o.pon_port ?? '-')}/${escapeHTML(o.onu_index ?? '-')}</td>
+            <td class="py-2 px-3 font-medium">${escapeHTML(o.olt_onu_name || '-')}</td>
+            <td class="py-2 px-3 font-mono text-slate-500">${escapeHTML(o.mac_address || '-')}</td>
+            <td class="py-2 px-3 uppercase font-semibold">${escapeHTML(o.onu_state || '-')}</td>
+            <td class="py-2 px-3 text-right font-mono ${rxColor}">${rx != null ? rx.toFixed(2) : '-'}</td>
+            <td class="py-2 px-3 text-right font-mono text-slate-600">${o.tx_power_dbm != null ? Number(o.tx_power_dbm).toFixed(2) : '-'}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada data ONU cocok.</td></tr>';
+    }
+
+    // Aktifkan auto-refresh realtime 5 detik saat tab monitoring dibuka
+    startMonitoringAutoRefresh();
   </script>
 </body>
 </html>
