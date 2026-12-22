@@ -4178,15 +4178,15 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
         monitoringRealtimeChannel = supabaseClient
           .channel('mikrotik-realtime-monitor')
           .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'mikrotik_snapshots' },
-            () => loadMonitoringData(false)
-          )
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'mikrotik_interface_rates' },
-            () => loadMonitoringData(false)
-          )
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'mikrotik_snapshots' },
+          () => loadMonitoringData(false)
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'olt_onu_status' },
+          () => loadMonitoringData(false)
+        )
           .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'mikrotik_pppoe_peers' },
