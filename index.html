@@ -4355,6 +4355,14 @@ Mohon segera melakukan pembayaran agar layanan tetap lancar. Terima kasih 🙏`;
       if (!sel) return;
       const currentVal = sel.value || 'all';
       const names = monitoringState.ifRates.map(r => String(r.interface_name || '').trim()).filter(Boolean);
+      const newSignature = names.join('|');
+
+      // Cegah render ulang jika daftar ETH tidak berubah (mengatasi kedip di HP)
+      if (sel.dataset.optionsSig === newSignature) {
+        return;
+      }
+      sel.dataset.optionsSig = newSignature;
+
       const options = ['<option value="all">Semua (Total)</option>']
         .concat(names.map(n => `<option value="${escapeAttr(n)}">${escapeHTML(n)}</option>`));
       sel.innerHTML = options.join('');
